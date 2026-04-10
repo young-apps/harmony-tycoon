@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Harmony Tycoon</title>
+<meta name="description" content="A music tycoon game — merge mics, perform shows, build your empire from bedroom to world tour.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Harmony Tycoon">
+<meta name="theme-color" content="#131620">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
+<style>*{margin:0;padding:0}html,body,#root{height:100%;overflow-x:hidden}body{background:#131620}</style>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+/* ═══════════════════════════════════════
+   HARMONY TYCOON v7 — Simplified & Sharp
+   4 tabs · floating Milo · 3×3 grid
+   ═══════════════════════════════════════ */
+
+const T={bg:"#131620",card:"#1b1f2e",elev:"#242a3d",bdr:"rgba(255,255,255,0.06)",bdrA:"rgba(212,164,76,0.3)",gold:"#d4a44c",goldS:"rgba(212,164,76,0.12)",text:"#ede8df",sec:"#9490a3",mut:"#5c586a",ok:"#6bcb77",err:"#e06060",r:14,rs:10,rx:7,font:"'Outfit',sans-serif",disp:"'Playfair Display',serif"};
+
+// ── AUDIO ──
+let aOn=false;const startA=async()=>{if(aOn)return;await Tone.start();aOn=true};
+const sy={};const initS=()=>{if(sy.r)return;sy.m=new Tone.Synth({oscillator:{type:"sine"},envelope:{attack:0.005,decay:0.15,sustain:0,release:0.05},volume:-18}).toDestination();sy.b=new Tone.Synth({oscillator:{type:"triangle"},envelope:{attack:0.005,decay:0.08,sustain:0,release:0.03},volume:-20}).toDestination();sy.ml=new Tone.Synth({oscillator:{type:"triangle"},envelope:{attack:0.01,decay:0.2,sustain:0,release:0.1},volume:-16}).toDestination();sy.c=new Tone.Synth({oscillator:{type:"sine"},envelope:{attack:0.005,decay:0.2,sustain:0,release:0.05},volume:-20}).toDestination();sy.r=true};
+const pMerge=(t)=>{if(!aOn)return;initS();const n=["C4","D4","E4","F4","G4","A4","B4","C5"];sy.m.triggerAttackRelease(n[Math.min(t,7)],"16n");setTimeout(()=>sy.c.triggerAttackRelease(n[Math.min(t+2,7)],"16n"),100)};
+const pBuy=()=>{if(!aOn)return;initS();sy.b.triggerAttackRelease("G3","16n")};
+const pClick=()=>{if(!aOn)return;initS();sy.b.triggerAttackRelease("C5","32n")};
+const VS={Soulful:["C4","Eb4","F4","G4","Bb4","C5","Eb5","F5"],Upbeat:["C4","D4","E4","G4","A4","C5","D5","E5"],Mellow:["D4","F4","G4","A4","C5","D5","F5","G5"],Festive:["C4","E4","F4","G4","A4","B4","C5","E5"]};
+const pSong=(v)=>{if(!aOn)return;initS();const s=VS[v]||VS.Soulful;Array.from({length:8},()=>s[Math.floor(Math.random()*s.length)]).forEach((n,i)=>setTimeout(()=>sy.ml.triggerAttackRelease(n,i%2===0?"8n":"16n"),i*(v==="Upbeat"?180:v==="Mellow"?350:250)))};
+const pIntro=(v)=>{if(!aOn)return;initS();const s=VS[v]||VS.Soulful;sy.c.triggerAttackRelease(s[0],"16n");setTimeout(()=>sy.c.triggerAttackRelease(s[2],"16n"),120);setTimeout(()=>sy.c.triggerAttackRelease(s[4],"16n"),240)};
+let rIdx=0;const pHit=(p,v)=>{if(!aOn)return;initS();const s=VS[v]||VS.Soulful;const n=s[rIdx%s.length];rIdx++;if(p)sy.ml.triggerAttackRelease(n,"16n");else sy.b.triggerAttackRelease(n.replace("5","4").replace("4","3"),"32n")};
+
+// ── SONG GEN ──
+const SP={Soulful:{a:["Velvet","Amber","Golden","Tender","Warm","Fading","Deep","Gentle","Quiet","Honest","Lonely","Midnight","Burning","Lost","Sunday"],n:["Embers","Rain","Letters","Echoes","Honey","Whispers","Candles","Rivers","Memories","Confessions","Shadows","Twilight","Dreams","Promises","Ashes"],t:["A N","The A N","A N Blues","Late Night N","N in the Dark"]},Upbeat:{a:["Electric","Neon","Wild","Golden","Sparkling","Hyper","Bright","Cosmic","Super","Loud","Fast","Crystal","Solar","Atomic","Turbo"],n:["Lights","Rush","Waves","Pulse","Fever","Fireworks","Ride","Bounce","Spark","Flash","Beat","Glow","Energy","Drive","Voltage"],t:["A N","N!","A N Drop","Feel the N","A N Tonight"]},Mellow:{a:["Misty","Soft","Drifting","Blue","Quiet","Sleepy","Pale","Still","Hazy","Slow","Cloudy","Faint","Cool","Low","Dim"],n:["Moon","Tide","Fog","Lullaby","Breeze","Shore","Dusk","Snow","Ripple","Sigh","Dawn","Silence","Horizon","Mist","Shade"],t:["A N","N Drifting","A N Hour","3AM N","Under the A N"]},Festive:{a:["Sparkling","Frosted","Merry","Cozy","Twinkling","Warm","Snowy","Golden","Bright","Jolly","Cheerful","Starlit","Magic","Rosy","Candy"],n:["Bells","Fireplace","Snowfall","Carolers","Cocoa","Tinsel","Sleighride","Gingerbread","Mittens","Starlight","Ornaments","Wreath","Cinnamon","Evergreen","Chimney"],t:["A N","The A N Song","N by the Fire","A N Eve","Home for N"]}};
+const SD={Soulful:["Wraps around you like a warm blanket.","Like a handwritten letter found years later.","Turns ordinary words into something sacred."],Upbeat:["Roll the windows down and turn it up.","Pure serotonin in audio form.","Your main character moment."],Mellow:["A long exhale after a long week.","Sounds the way lavender smells.","Makes time feel optional."],Festive:["Smells like pine and tastes like cocoa.","Wraps the room in golden warmth.","Like the first door of an advent calendar."]};
+function genSong(v,a,e,ex){const p=SP[v]||SP.Soulful,d=SD[v]||SD.Soulful,ns=new Set(ex.map(s=>s.name));let nm,i=0;do{const t=p.t[Math.floor(Math.random()*p.t.length)];nm=t.replace("A",p.a[Math.floor(Math.random()*p.a.length)]).replace("N",p.n[Math.floor(Math.random()*p.n.length)]);i++}while(ns.has(nm)&&i<60);return{name:nm,description:d[Math.floor(Math.random()*d.length)],passiveBonus:1+Math.floor(Math.random()*3)}}
+
+// ── QUEST ──
+function genQuest(s){const p=[s.micCount<5&&{task:`Buy ${Math.min(2,5-s.micCount)} more mics`,reward:40,ck:"buy_mics",tgt:s.micCount+Math.min(2,5-s.micCount)},s.bestTier<2&&{task:"Merge to Studio Mic",reward:80,ck:"reach_tier",tgt:2},s.bestTier>=2&&s.songCount<2&&{task:"Create 2 songs",reward:60,ck:"reach_songs",tgt:2},s.songCount>=2&&s.songCount<5&&{task:`${5-s.songCount} more songs to EP`,reward:120,ck:"reach_songs",tgt:5},{task:"Earn 500 more notes",reward:60,ck:"earn_notes",tgt:s.lifetimeEarned+500},s.totalMerges>=3&&{task:"3 more merges",reward:50,ck:"reach_merges",tgt:s.totalMerges+3},s.bestTier>=2&&{task:"Play a rhythm show",reward:80,ck:"earn_perf",sn:s.lifetimeEarned}].filter(Boolean);return p[Math.floor(Math.random()*p.length)]||{task:"Merge two mics",reward:40,ck:"reach_merges",tgt:(s.totalMerges||0)+2}}
+function qChk(q,gs){if(!q?.ck)return false;switch(q.ck){case"buy_mics":return gs.micCount>=q.tgt;case"reach_tier":return gs.bestTier>=q.tgt;case"reach_songs":return gs.songCount>=q.tgt;case"reach_venue":return gs.venueLevel>=q.tgt;case"reach_merges":return gs.totalMerges>=q.tgt;case"earn_perf":return gs.lifetimeEarned>(q.sn||0)+50;case"earn_notes":return gs.lifetimeEarned>=q.tgt;default:return false}}
+
+// ── MILO PERSONALITY ──
+function miloGreet(gs){
+  if(gs.songCount<3)return["Ayy we're just getting started. Trust the process.","I don't sign just anyone. You got something.","Every hit started as a rough demo. Let's cook."][Math.floor(Math.random()*3)];
+  if(gs.songCount<10)return[`${gs.songCount} tracks and counting. Building a wave.`,"My phone's blowing up about you. Labels watching.","You're not a hobby artist anymore."][Math.floor(Math.random()*3)];
+  return[`${gs.songCount} songs deep. Making history.`,"The streaming numbers are INSANE.","Grammy season coming. Just saying."][Math.floor(Math.random()*3)]}
+
+// ── DATA ──
+const ERAS=[{name:"Acoustic Era",color:"#c8a45c",icon:"🪕"},{name:"Jazz Age",color:"#d4a040",icon:"🎺"},{name:"Rock & Roll",color:"#e06050",icon:"🎸"},{name:"Disco Fever",color:"#d070d0",icon:"🪩"},{name:"Synth Wave",color:"#50c8e0",icon:"🎹"},{name:"Golden Hip-Hop",color:"#e0a030",icon:"🎧"},{name:"Electronic Dawn",color:"#7060e0",icon:"💿"}];
+const TIERS=[{name:"Tin",emoji:"🎙️",income:1,color:"#6a7b8a"},{name:"Karaoke",emoji:"🎤",income:2,color:"#7a8fa0"},{name:"Studio",emoji:"🎧",income:5,color:"#8a7ab0"},{name:"Condenser",emoji:"🎵",income:11,color:"#9a6ab8"},{name:"Vintage",emoji:"✨",income:24,color:"#b060a0"},{name:"Gold",emoji:"🌟",income:52,color:"#d4a44c"},{name:"Diamond",emoji:"💎",income:110,color:"#a0b8e0"}];
+// Vibes with gameplay modifiers
+const VIBES=[{name:"Soulful",emoji:"💜",color:"#9a6ab8",mult:1.0,passive:1.0,desc:"Balanced"},{name:"Upbeat",emoji:"🔥",color:"#e0a030",mult:1.3,passive:0.8,desc:"High show pay"},{name:"Mellow",emoji:"🌙",color:"#5080b0",mult:0.8,passive:1.4,desc:"Better idle"},{name:"Festive",emoji:"✨",color:"#d4a44c",mult:1.5,passive:0.6,desc:"Best shows"}];
+const VENUES=[{name:"Bedroom Studio",cost:0,mult:1,emoji:"🛏️",check:()=>true,notes:8},{name:"Garage Stage",cost:300,mult:1.4,emoji:"🏠",rd:"Tier 2 mic",check:s=>s.bestTier>=1,notes:10},{name:"Open Mic Café",cost:1200,mult:2,emoji:"☕",rd:"Tier 3 & 1 song",check:s=>s.bestTier>=2&&s.songCount>=1,notes:12},{name:"Jazz Lounge",cost:4000,mult:3,emoji:"🎷",rd:"3 songs & T4",check:s=>s.bestTier>=3&&s.songCount>=3,notes:14},{name:"Recording Studio",cost:12000,mult:4.5,emoji:"🎛️",rd:"5 songs",check:s=>s.songCount>=5,notes:16},{name:"Rooftop Bar",cost:30000,mult:6.5,emoji:"🌃",rd:"8 songs & T5",check:s=>s.bestTier>=4&&s.songCount>=8,notes:18},{name:"Theater",cost:70000,mult:9,emoji:"🎭",rd:"12 songs",check:s=>s.songCount>=12,notes:20},{name:"Concert Hall",cost:150000,mult:13,emoji:"🏛️",rd:"Prestige 1",check:s=>s.pc>=1,notes:22},{name:"Arena",cost:400000,mult:18,emoji:"🏟️",rd:"15 songs",check:s=>s.songCount>=15&&s.pc>=1,notes:24},{name:"Stadium",cost:1000000,mult:25,emoji:"🎆",rd:"P2 & 20 songs",check:s=>s.songCount>=20&&s.pc>=2,notes:26},{name:"World Tour",cost:3000000,mult:40,emoji:"🌍",rd:"P3 & 30 songs",check:s=>s.pc>=3&&s.songCount>=30,notes:30}];
+const ARTISTS=[{name:"Olivia Bean",style:"soulful indie pop",emoji:"☕",mult:1.0,color:"#9a8a70",req:null,rd:"Free"},{name:"Dua Leapfrog",style:"disco pop",emoji:"🐸",mult:1.15,color:"#60a060",req:s=>s.songCount>=2,rd:"2 songs"},{name:"Sara Biscotti",style:"piano ballads",emoji:"🍪",mult:1.3,color:"#b08860",req:s=>s.venueLevel>=2,rd:"Café venue"},{name:"Adeline",style:"emotional ballads",emoji:"🌹",mult:1.6,color:"#a05050",req:s=>s.songCount>=5,rd:"5 songs"},{name:"Miguel Bubbles",style:"jazzy crooner",emoji:"🫧",mult:1.6,color:"#5090a0",req:s=>s.venueLevel>=3,rd:"Jazz Lounge"},{name:"Billie Starlight",style:"whisper-pop",emoji:"🌑",mult:2.0,color:"#4a5a7a",req:s=>s.songCount>=8,rd:"8 songs"},{name:"Alicia Keynote",style:"R&B piano",emoji:"🎹",mult:2.0,color:"#b07040",req:s=>s.venueLevel>=5,rd:"Rooftop"},{name:"Queen Bea",style:"powerhouse pop",emoji:"🐝",mult:2.8,color:"#c8a030",req:s=>s.songCount>=12&&s.pc>=1,rd:"12 songs+P1"},{name:"Maria Canary",style:"vocal diva",emoji:"🐦",mult:2.8,color:"#c04040",req:s=>s.venueLevel>=7,rd:"Concert Hall"},{name:"Whitney Moonstone",style:"legendary",emoji:"🌕",mult:4.0,color:"#a0a0d0",req:s=>s.pc>=2&&s.songCount>=20,rd:"P2+20 songs"}];
+const DECOR=[{id:"plant",name:"Plant",emoji:"🪴",cost:50},{id:"v1",name:"Gold Record",emoji:"💿",cost:100},{id:"poster",name:"Poster",emoji:"🖼️",cost:150},{id:"lamp",name:"Lava Lamp",emoji:"🔮",cost:200},{id:"spk",name:"Speaker",emoji:"🔊",cost:250},{id:"neon",name:"Neon",emoji:"💡",cost:400}];
+const MS=[{id:"fm",name:"First Merge",rw:30,icon:"🔗",ck:s=>s.totalMerges>=1},{id:"t3",name:"Studio Ready",rw:80,icon:"🎧",ck:s=>s.bestTier>=2},{id:"fs",name:"First Track",rw:100,icon:"🎵",ck:s=>s.songCount>=1},{id:"s5",name:"EP Release",rw:350,icon:"📀",ck:s=>s.songCount>=5},{id:"t5",name:"Vintage Mic",rw:500,icon:"✨",ck:s=>s.bestTier>=4},{id:"s10",name:"Discography",rw:800,icon:"📚",ck:s=>s.songCount>=10},{id:"gm",name:"Gold Mic",rw:1500,icon:"🌟",ck:s=>s.bestTier>=5},{id:"dm",name:"Diamond",rw:5000,icon:"💎",ck:s=>s.bestTier>=6},{id:"p1",name:"New Era",rw:0,icon:"⭐",ck:s=>s.pc>=1}];
+const GRID=9;const PCD=25;const PFB=["{a} turned {v} into pure magic.","{a} had the crowd mesmerized at {v}.","{a} reminded everyone at {v} why music matters.","{a} channeled something otherworldly at {v}.","{a} brought {v} to its feet."];
+function mkId(){return Math.random().toString(36).slice(2,9)}
+const VFLAV=["A cheap mic, a laptop, and a dream.","The neighbors complained. Someone's listening.","Strangers hearing your music for the first time.","Real musicians nodding along.","Soundproofed walls, a real mixing board.","The skyline behind you, a crowd below.","Standing ovations. Encore chants.","Every seat, every aisle. They came for you.","Thousands singing your lyrics back.","Your face on a screen the size of a building.","Every continent. Every timezone."];
+
+// ── MILO FACE ──
+function MiloFace({size=56,mood="smile"}){
+  const skin="#f0c8a0",shadow="#d4a878",hair="#e8c44a",hairDk="#c8a030",eyes="#3a88d0";
+  return <svg viewBox="0 0 56 56" width={size} height={size} style={{flexShrink:0}}>
+    <path d="M12 18 Q12 6 28 4 Q44 6 44 18" fill={hair}/><ellipse cx="20" cy="8" rx="7" ry="5" fill={hair}/><ellipse cx="35" cy="9" rx="6" ry="4" fill={hair} opacity="0.8"/><ellipse cx="28" cy="6" rx="10" ry="4" fill={hair}/>
+    <path d="M13 18 L13 28 Q13 30 14 30 L14 18" fill={hairDk} opacity="0.3"/><path d="M42 18 L42 28 Q43 30 43 28 L43 18" fill={hairDk} opacity="0.3"/>
+    <path d="M13 22 L13 32 L18 42 L24 46 L28 47 L32 46 L38 42 L43 32 L43 22 Q43 14 28 12 Q13 14 13 22" fill={skin}/>
+    <path d="M18 42 L24 46 L28 47 L32 46 L38 42" fill="none" stroke={shadow} strokeWidth="0.8" opacity="0.3"/>
+    <ellipse cx="18" cy="32" rx="3" ry="1.5" fill="white" opacity="0.06"/><ellipse cx="38" cy="32" rx="3" ry="1.5" fill="white" opacity="0.06"/>
+    <path d="M17 22 Q20 20 25 21" stroke="#9a7a40" strokeWidth="2" strokeLinecap="round" fill="none"/><path d="M31 21 Q36 20 39 22" stroke="#9a7a40" strokeWidth="2" strokeLinecap="round" fill="none"/>
+    <rect x="16" y="25" width="11" height="8" rx="2.5" fill="none" stroke="#2a2a3a" strokeWidth="1.5"/><rect x="29" y="25" width="11" height="8" rx="2.5" fill="none" stroke="#2a2a3a" strokeWidth="1.5"/><line x1="27" y1="29" x2="29" y2="29" stroke="#2a2a3a" strokeWidth="1.5"/><line x1="16" y1="29" x2="13" y2="27" stroke="#2a2a3a" strokeWidth="1.2"/><line x1="40" y1="29" x2="43" y2="27" stroke="#2a2a3a" strokeWidth="1.2"/>
+    <ellipse cx="21.5" cy="29" rx="3" ry="2.8" fill="white" opacity="0.9"/><ellipse cx="34.5" cy="29" rx="3" ry="2.8" fill="white" opacity="0.9"/><circle cx="21.5" cy="29" r="2.5" fill={eyes}/><circle cx="34.5" cy="29" r="2.5" fill={eyes}/><circle cx="21.5" cy="29" r="1.3" fill="#1a2a45"/><circle cx="34.5" cy="29" r="1.3" fill="#1a2a45"/><circle cx="22.5" cy="28" r="0.8" fill="white" opacity="0.85"/><circle cx="35.5" cy="28" r="0.8" fill="white" opacity="0.85"/>
+    <line x1="28" y1="27" x2="28" y2="35" stroke={shadow} strokeWidth="0.8" opacity="0.2"/><path d="M26 36 Q28 37.5 30 36" fill="none" stroke={shadow} strokeWidth="0.8" opacity="0.3"/>
+    {mood==="smile"&&<><path d="M22 41 Q28 46 34 41" fill="none" stroke="#c07050" strokeWidth="1.4" strokeLinecap="round"/><path d="M24 41 Q28 44 32 41" fill="white" opacity="0.15"/></>}
+    {mood==="talk"&&<><path d="M23 41 Q28 43 33 41" fill="none" stroke="#c07050" strokeWidth="1"/><ellipse cx="28" cy="43" rx="3.5" ry="2" fill="#a04535" opacity="0.5"/></>}
+    {mood==="excited"&&<><path d="M21 40 Q28 48 35 40" fill="#a04535" opacity="0.4" stroke="#c07050" strokeWidth="1"/><path d="M24 41 Q28 44 32 41" fill="white" opacity="0.12"/></>}
+    <line x1="28" y1="45" x2="28" y2="46.5" stroke={shadow} strokeWidth="0.6" opacity="0.2" strokeLinecap="round"/>
+    <path d="M10 22 Q10 7 28 5 Q46 7 46 22" fill="none" stroke="#222" strokeWidth="3.5"/><path d="M10 22 Q10 7 28 5 Q46 7 46 22" fill="none" stroke="#333" strokeWidth="2.5"/><rect x="6" y="20" width="8" height="13" rx="4" fill="#222"/><rect x="42" y="20" width="8" height="13" rx="4" fill="#222"/><rect x="7" y="21" width="6" height="11" rx="3" fill="#2a2a2a"/><rect x="43" y="21" width="6" height="11" rx="3" fill="#2a2a2a"/><rect x="8" y="24" width="4" height="4" rx="2" fill={T.gold} opacity="0.35"/><rect x="44" y="24" width="4" height="4" rx="2" fill={T.gold} opacity="0.35"/>
+    <path d="M22 48 Q28 51 34 48" fill="none" stroke={T.gold} strokeWidth="0.8" opacity="0.4"/><rect x="24" y="46" width="8" height="6" rx="2" fill={skin} opacity="0.8"/><path d="M16 48 Q22 50 28 51 Q34 50 40 48 L42 56 L14 56 Z" fill="#1a1a28" opacity="0.7"/>
+  </svg>
+}
+
+// ── VENUE SVG ──
+function VenueSVG({level,decor=[],w=280,h=90}){
+  return <svg viewBox="0 0 280 90" width={w} height={h} style={{borderRadius:T.rs,display:"block"}}>
+    <defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#1e2235"/><stop offset="100%" stopColor="#161a2a"/></linearGradient></defs>
+    <rect width="280" height="90" rx={T.rs} fill="url(#vg)"/>
+    {[...Array(6)].map((_,i)=><circle key={i} cx={15+(i*53)%265} cy={4+(i*13)%25} r={0.4+(i%3)*0.3} fill="#fff" opacity={0.1+(i%4)*0.06}/>)}
+    <rect x="0" y="62" width="280" height="28" fill="rgba(255,255,255,0.012)"/>
+    <line x1="0" y1="62" x2="280" y2="62" stroke="rgba(255,255,255,0.03)" strokeWidth="0.5"/>
+    {level<=1&&<><rect x="20" y="32" width="42" height="28" rx="3" fill="#222838" stroke="rgba(255,255,255,0.03)"/><rect x="24" y="36" width="34" height="14" rx="2" fill="#131620"/>{[0,1,2,3].map(i=><rect key={i} x={27+i*7} y={39} width={4} height={3+(i%3)*2} rx={1} fill={T.gold} opacity={0.2+i*0.06}/>)}<rect x="85" y="28" width="30" height="24" rx="10" fill="#222838"/><rect x="98" y="53" width="3" height="16" rx="1" fill="#2a2f42"/><rect x="145" y="25" width="45" height="30" rx="3" fill="#1e2235" stroke="rgba(255,255,255,0.03)"/><circle cx="167" cy="40" r="5" fill="rgba(100,180,255,0.05)" stroke="rgba(100,180,255,0.12)"/><rect x="220" y="40" width="3" height="20" rx="1" fill="#2a2f42"/><circle cx="221" cy="36" r="4" fill="#222838" stroke={T.gold} strokeWidth="0.4" opacity="0.3"/></>}
+    {level>=2&&level<=4&&<><rect x="25" y="28" width="70" height="32" rx="4" fill="#222838" stroke="rgba(255,255,255,0.03)"/>{[0,1,2,3,4].map(i=><rect key={i} x={32+i*11} y={34} width={6} height={18-Math.abs(i-2)*4} rx={1.5} fill={T.gold} opacity={0.1+i*0.03}/>)}<rect x="120" y="25" width="52" height="35" rx="4" fill="#222838"/>{[0,1,2,3].map(i=><circle key={i} cx={133+(i%2)*24} cy={36+Math.floor(i/2)*15} r={4} fill="#1b1f2e" stroke={T.gold} strokeWidth="0.4" opacity="0.3"/>)}<circle cx="220" cy="45" r="10" fill={`${T.gold}06`} stroke={`${T.gold}15`}/></>}
+    {level>=5&&<><path d="M50 62 L90 15 L190 15 L230 62" fill="rgba(255,255,255,0.01)" stroke={`${T.gold}10`}/><ellipse cx="140" cy="18" rx="35" ry="4" fill={T.gold} opacity="0.04"/>{[...Array(Math.min(level-2,10))].map((_,i)=><rect key={i} x={50+i*20} y={48+Math.abs(i-4)*1.5} width={12} height={7} rx="3" fill="#1e2235" opacity="0.5"/>)}</>}
+    {decor.slice(0,4).map((d,i)=><text key={d.id} x={24+i*48} y={58} fontSize="11" opacity="0.5">{d.emoji}</text>)}
+  </svg>
+}
+
+// ── PARTICLES ──
+function Particles({x,y,color,onDone}){useEffect(()=>{const t=setTimeout(onDone,600);return()=>clearTimeout(t)},[]);return <div style={{position:"fixed",left:x-20,top:y-20,width:40,height:40,pointerEvents:"none",zIndex:200}}>{[...Array(8)].map((_,i)=>{const a=i*45*Math.PI/180;return <div key={i} style={{position:"absolute",left:20,top:20,width:4,height:4,borderRadius:"50%",background:color,animation:"pf 0.5s ease-out forwards",animationDelay:`${i*0.02}s`,opacity:0.9,["--dx"]:`${Math.cos(a)*20}px`,["--dy"]:`${Math.sin(a)*20}px`}}/>})}</div>}
+
+// ── RHYTHM GAME (difficulty scales with venue) ──
+function RhythmGame({vibe,venueLevel,onComplete,onCancel}){
+  const sc=VS[vibe]||VS.Soulful;const LANES=3;
+  // Difficulty scales: more notes, faster speed at higher venues
+  const TOT=Math.min(12+venueLevel*2,24);
+  const SPD=(vibe==="Upbeat"?2.2:vibe==="Mellow"?1.4:1.8)+venueLevel*0.15;
+  const HZ=78;
+  useEffect(()=>{rIdx=0},[]);
+  const lp=[0,1,2,1,0,1,2,2,1,0,1,2,0,2,1,0,2,1,0,1,2,1,0,2];
+  const sp=(100/SPD/(TOT/8))*6;
+  const [gn,sGN]=useState(()=>Array.from({length:TOT},(_,i)=>({id:i,lane:lp[i%24],y:-20-i*sp,hit:false,missed:false})));
+  const [score,sSc]=useState({p:0,g:0,m:0});const [active,sA]=useState(true);const [combo,sCo]=useState(0);const [flash,sF]=useState(-1);
+  const fr=useRef();const st=useRef(Date.now());
+  useEffect(()=>{if(!active)return;const tick=()=>{const e=(Date.now()-st.current)/1000;sGN(p=>{const u=p.map(n=>({...n,y:n.hit||n.missed?n.y:-20-(n.id*sp)+e*SPD*60}));u.forEach(n=>{if(!n.hit&&!n.missed&&n.y>HZ+14){n.missed=true;sSc(s=>({...s,m:s.m+1}));sCo(0)}});if(u.every(n=>n.hit||n.missed))setTimeout(()=>sA(false),300);return u});if(active)fr.current=requestAnimationFrame(tick)};fr.current=requestAnimationFrame(tick);return()=>cancelAnimationFrame(fr.current)},[active]);
+  const hit=(l)=>{sF(l);setTimeout(()=>sF(-1),100);sGN(p=>{const c=p.filter(n=>!n.hit&&!n.missed&&n.lane===l).sort((a,b)=>Math.abs(a.y-HZ)-Math.abs(b.y-HZ))[0];if(!c)return p;const d=Math.abs(c.y-HZ);if(d<9){pHit(true,vibe);sSc(s=>({...s,p:s.p+1}));sCo(x=>x+1);return p.map(n=>n.id===c.id?{...n,hit:true}:n)}else if(d<20){pHit(false,vibe);sSc(s=>({...s,g:s.g+1}));sCo(x=>x+1);return p.map(n=>n.id===c.id?{...n,hit:true}:n)}return p})};
+  const vc=VIBES.find(v=>v.name===vibe)?.color||T.gold;
+  if(!active){const tot=score.p*3+score.g;const mx=TOT*3;const pct=Math.round(tot/mx*100);const mult=pct>=90?3:pct>=70?2.2:pct>=50?1.5:1;const grade=pct>=90?"S":pct>=70?"A":pct>=50?"B":"C";
+    return <div style={{textAlign:"center",padding:"20px 16px",animation:"su 0.3s"}}>
+      <div style={{fontSize:44,marginBottom:4}}>{grade==="S"?"🌟":grade==="A"?"✨":"🎵"}</div>
+      <div style={{fontFamily:T.disp,fontSize:28,color:T.gold}}>Grade {grade}</div>
+      <div style={{fontSize:13,color:T.sec,margin:"6px 0"}}>Perfect {score.p} · Good {score.g} · Miss {score.m}</div>
+      <div style={{fontSize:10,color:T.mut,marginBottom:4}}>{TOT} notes · speed {SPD.toFixed(1)}x</div>
+      <div style={{fontSize:14,color:T.gold,fontWeight:700,marginBottom:14}}>×{mult} earnings</div>
+      <button onClick={()=>onComplete(mult)} style={{padding:"12px 36px",border:"none",borderRadius:T.rs,background:T.gold,color:T.bg,fontWeight:700,fontSize:15,cursor:"pointer",fontFamily:T.font}}>Collect</button>
+    </div>}
+  return <div style={{position:"relative",height:220,background:"rgba(10,12,22,0.95)",borderRadius:T.r,overflow:"hidden",border:`1px solid ${T.bdr}`,touchAction:"none"}}>
+    <div style={{position:"absolute",top:HZ-2,left:0,right:0,height:4,background:`${vc}30`,borderRadius:2}}/>
+    <div style={{position:"absolute",top:HZ-8,left:0,right:0,height:16,background:`${vc}06`}}/>
+    {[1,2].map(i=><div key={i} style={{position:"absolute",top:0,bottom:0,left:`${i/LANES*100}%`,width:1,background:"rgba(255,255,255,0.03)"}}/>)}
+    {gn.map(n=>!n.missed&&<div key={n.id} style={{position:"absolute",top:n.y,left:`${(n.lane/LANES)*100+100/LANES/2-5}%`,width:30,height:12,borderRadius:6,background:n.hit?`${T.ok}40`:`linear-gradient(135deg,${vc},${T.gold})`,opacity:n.hit?0.2:0.85,transform:n.hit?"scale(1.3)":"scale(1)",transition:n.hit?"all 0.15s":"none",display:"flex",alignItems:"center",justifyContent:"center",fontSize:8,color:T.bg,fontWeight:700}}>♪</div>)}
+    <div style={{position:"absolute",bottom:0,left:0,right:0,display:"flex",height:55}}>
+      {[0,1,2].map(l=><button key={l} onClick={()=>hit(l)} onTouchStart={e=>{e.preventDefault();hit(l)}} style={{flex:1,border:"none",cursor:"pointer",background:flash===l?`${vc}20`:"rgba(255,255,255,0.015)",borderTop:`1px solid ${T.bdr}`,color:T.gold,fontSize:18,fontWeight:700,fontFamily:T.font}}>♪</button>)}
+    </div>
+    {combo>2&&<div style={{position:"absolute",top:6,right:10,fontSize:11,color:T.gold,fontWeight:700}}>🔥{combo}x</div>}
+    <button onClick={onCancel} style={{position:"absolute",top:4,left:6,background:"none",border:"none",color:T.mut,fontSize:10,cursor:"pointer"}}>✕</button>
+  </div>
+}
+
+// ── STORY INTRO ──
+function StoryIntro({onDone}){const [s,setS]=useState(0);const L=[{t:"You've always heard it — the music in your head.",e:"🎵"},{t:"Melodies in the shower. Rhythms on the steering wheel. Lyrics at 3am.",e:"🌙"},{t:"Everyone said 'get a real job.' You nodded. Then you bought a mic.",e:"🎙️"},{t:"The industry doesn't know your name yet. That's about to change.",e:"⭐"},{t:"This is your story. From bedroom to world tour.",e:"🌍"}];
+  return <div style={{minHeight:"100vh",background:T.bg,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:32,fontFamily:T.font,textAlign:"center"}} onClick={()=>{if(s<L.length-1)setS(x=>x+1);else onDone()}}>
+    <div style={{fontSize:48,marginBottom:16}} key={`e${s}`}>{L[s].e}</div>
+    <div style={{fontFamily:T.disp,fontSize:20,color:T.text,lineHeight:1.7,maxWidth:300,minHeight:60,animation:"su 0.4s"}} key={s}>{L[s].t}</div>
+    <div style={{marginTop:24,fontSize:12,color:T.mut}}>{s<L.length-1?"Tap to continue":"Tap to begin"}</div>
+    <div style={{display:"flex",gap:6,marginTop:16}}>{L.map((_,i)=><div key={i} style={{width:s===i?16:6,height:6,borderRadius:3,background:i<=s?T.gold:`${T.mut}50`,transition:"all 0.3s"}}/>)}</div>
+  </div>
+}
+
+// ── TUTORIAL STEPS ──
+const TUT=[
+  {id:"welcome",text:"Yo! I'm Milo Beats — producer, manager, and the guy who's gonna get you to headliner. Ready?",btn:"Let's go! 🎵",mood:"excited"},
+  {id:"claim",text:"See that daily reward? Claim it. Free notes every day you show up.",btn:"Got it",mood:"talk"},
+  {id:"buy",text:"Hit Buy Mic. Get at least two on the board.",btn:"Got it",mood:"talk"},
+  {id:"merge",text:"Two mics, same tier — drag one onto the other. BOOM. That's the whole game.",btn:"I'll try",mood:"smile"},
+  {id:"keep",text:"Merge to Studio Mic (Tier 3) and you unlock shows. That's where the money is.",btn:"On it",mood:"talk"},
+  {id:"perf",text:"Perform mode unlocked! Hit that tab. I'll step back and watch you cook.",btn:"🎤",mood:"excited"},
+  {id:"wait",text:"",btn:"",mood:"smile",hidden:true},
+  {id:"post",text:"FIRE! Now tap my face anytime for quests that keep the notes flowing.",btn:"Got it 📻",mood:"excited"},
+  {id:"done",text:"Mics, merges, shows, songs. Bedroom to world tour. Tap my face whenever you need me.",btn:"Let's make history",mood:"excited"},
+];
+
+// ═══ MAIN ═══
+function HarmonyTycoon(){
+  const [introSeen,setIntro]=useState(false);const [loaded,setLoaded]=useState(false);
+  const [tutStep,setTS]=useState(0);const [tutDone,setTD]=useState(false);const [tutDis,setTDis]=useState(false);
+  const [notes,setN]=useState(30);const [totE,setTE]=useState(0);const [lifeE,setLE]=useState(0);
+  const [grid,setGrid]=useState(()=>{const g=Array(GRID).fill(null);g[0]={id:mkId(),tier:0};return g});
+  const [vLvl,setVL]=useState(0);const [songs,setSongs]=useState([]);const [selV,setSV]=useState(0);
+  const [ulA,setUA]=useState([0]);const [selA,setSA]=useState(0);
+  const [pCD,setPCD]=useState(0);const [pRes,setPR]=useState(null);const [aiL,setAiL]=useState(false);
+  const [scr,setScr]=useState("stage");const [pc,setPc]=useState(0);const [dMS,setDMS]=useState([]);
+  const [tM,setTM]=useState(0);const [mAn,setMA]=useState(null);const [floats,setFl]=useState([]);
+  const [quest,setQ]=useState(null);const [pD,setPD]=useState([]);
+  const [streak,setStrk]=useState(0);const [lastL,setLL]=useState(null);const [strCl,setSC]=useState(false);
+  const [toasts,setToasts]=useState([]);const [saveM,setSM]=useState(null);
+  const [tapS,setTapS]=useState(null);const [dragF,setDF]=useState(null);const [dragO,setDO]=useState(null);
+  const [rhythm,setRhy]=useState(false);const [pendE,setPE]=useState(0);const [playS,setPS]=useState(null);
+  const [sndOn,setSnd]=useState(true);const [particles,setParts]=useState([]);
+  const [miloOpen,setMiloOpen]=useState(false);const [firstPerf,setFP]=useState(false);
+
+  const bestT=Math.max(0,...grid.filter(Boolean).map(c=>c.tier));
+  const canP=bestT>=2;const era=ERAS[Math.min(pc,ERAS.length-1)];
+  const mCnt=grid.filter(Boolean).length;const mCost=Math.floor(15*Math.pow(1.7,mCnt));
+  const gs={bestTier:bestT,micCount:mCnt,songCount:songs.length,venueLevel:vLvl,notes,totalMerges:tM,pc,lifetimeEarned:lifeE,songs};
+  const albC={};songs.forEach(s=>{albC[s.vibe]=(albC[s.vibe]||0)+1});const albB=Object.values(albC).reduce((s,c)=>s+(c>=4?Math.floor(c/4)*2:0),0);
+
+  const toast=useCallback((m)=>{setToasts(p=>[...p.slice(-2),{id:mkId(),msg:m,ts:Date.now()}])},[]);
+  useEffect(()=>{const t=setInterval(()=>setToasts(p=>p.filter(x=>Date.now()-x.ts<3000)),1000);return()=>clearInterval(t)},[]);
+
+  const vibe=VIBES[selV];
+  const getInc=useCallback(()=>{let b=0;grid.forEach(c=>{if(c)b+=TIERS[c.tier].income});const sb=songs.reduce((s,x)=>s+(x.passiveBonus||1),0);return Math.floor((b*0.35+sb*0.4*vibe.passive+pD.length*0.5+albB)*VENUES[vLvl].mult*(1+pc*0.2))},[grid,vLvl,songs,pc,pD,albB,vibe]);
+
+  // Save/Load
+  const save=useCallback(async()=>{try{localStorage.setItem("ht-v7",JSON.stringify({notes,totE,lifeE,grid,vLvl,songs,selV,ulA,selA,pc,dMS,tM,streak,lastL,strCl,quest,pD,sndOn,introSeen,tutStep,tutDone,savedAt:Date.now(),v:7}));setSM("✓");setTimeout(()=>setSM(null),1000)}catch(e){console.error(e)}},[notes,totE,lifeE,grid,vLvl,songs,selV,ulA,selA,pc,dMS,tM,streak,lastL,strCl,quest,pD,sndOn,introSeen,tutStep,tutDone]);
+  useEffect(()=>{(async()=>{try{const r=({value:localStorage.getItem("ht-v7")});if(r?.value){const s=JSON.parse(r.value);if(s.v===7){[["notes",setN],["totE",setTE],["lifeE",setLE],["vLvl",setVL],["selV",setSV],["selA",setSA],["pc",setPc],["tM",setTM],["streak",setStrk],["strCl",setSC],["sndOn",setSnd]].forEach(([k,fn])=>{if(s[k]!==undefined)fn(s[k])});if(s.grid)setGrid(s.grid);if(s.songs)setSongs(s.songs);if(s.ulA)setUA(s.ulA);if(s.dMS)setDMS(s.dMS);if(s.quest)setQ(s.quest);if(s.pD)setPD(s.pD);if(s.introSeen)setIntro(true);if(s.tutDone)setTD(true);if(s.tutStep!==undefined)setTS(s.tutStep);const td=new Date().toDateString();if(s.lastL){const d=Math.floor((new Date(td)-new Date(s.lastL))/86400000);if(d===1){setStrk((s.streak||0)+1);setSC(false)}else if(d>1){setStrk(1);setSC(false)}}setLL(td);if(s.savedAt&&s.introSeen){const away=Math.floor((Date.now()-s.savedAt)/1000);if(away>60){let b=0;(s.grid||[]).forEach(c=>{if(c)b+=TIERS[c.tier]?.income||0});const sb=(s.songs||[]).reduce((sm,x)=>sm+(x.passiveBonus||1),0);const inc=Math.floor((b*0.35+sb*0.4)*VENUES[s.vLvl||0].mult*(1+(s.pc||0)*0.2));const earned=Math.min(inc*Math.min(away,14400),50000);if(earned>10){setN(n=>n+earned);setTE(t=>t+earned);setLE(t=>t+earned);setTimeout(()=>toast(`💤 While you were away: +${earned.toLocaleString()}♪`),500)}}}}}else{setLL(new Date().toDateString());setStrk(1)}}catch{setLL(new Date().toDateString());setStrk(1)}setLoaded(true)})()},[]);
+  useEffect(()=>{if(!loaded)return;const t=setInterval(save,25000);return()=>clearInterval(t)},[loaded,save]);
+
+  // Ticks
+  useEffect(()=>{const t=setInterval(()=>{const i=getInc();if(i>0){setN(n=>n+i);setTE(t=>t+i);setLE(t=>t+i);if(Math.random()<0.12)setFl(p=>[...p.slice(-2),{id:mkId(),amount:i,x:15+Math.random()*70}])}},1000);return()=>clearInterval(t)},[getInc]);
+  useEffect(()=>{const t=setInterval(()=>setFl(p=>p.slice(-2)),2500);return()=>clearInterval(t)},[]);
+  useEffect(()=>{const t=setInterval(()=>setPCD(c=>c>0?c-1:0),1000);return()=>clearInterval(t)},[]);
+
+  // Unlocks
+  useEffect(()=>{const nw=[];ARTISTS.forEach((a,i)=>{if(!ulA.includes(i)&&(a.req?a.req(gs):i===0)){nw.push(i);toast(`🎤 ${a.name} unlocked!`)}});if(nw.length)setUA(p=>[...p,...nw])},[gs.bestTier,gs.songCount,gs.venueLevel,gs.pc]);
+  useEffect(()=>{MS.forEach(m=>{if(!dMS.includes(m.id)&&m.ck(gs)){setDMS(p=>[...p,m.id]);if(m.rw>0){setN(n=>n+m.rw);setTE(t=>t+m.rw);setLE(t=>t+m.rw)}toast(`🏆 ${m.name}!${m.rw?` +${m.rw}♪`:""}`)}})},[gs.bestTier,gs.songCount,gs.venueLevel,gs.totalMerges,gs.pc]);
+
+  // Tutorial
+  const tutHid=TUT[tutStep]?.hidden;const hideMilo=scr==="perform"&&(rhythm||TUT[tutStep]?.id==="wait");
+  const curTut=!tutDone&&!tutDis&&introSeen&&!tutHid&&!hideMilo?TUT[tutStep]:null;
+  useEffect(()=>{if(tutDone||tutDis||!introSeen)return;const id=TUT[tutStep]?.id;if(id==="claim"&&(strCl||streak<=0))setTS(2);if(id==="claim"&&strCl)setTS(2);if(id==="buy"&&mCnt>=2)setTS(3);if(id==="merge"&&tM>=1)setTS(4);if(id==="keep"&&canP)setTS(5);if(id==="perf"&&scr==="perform")setTS(6);if(id==="wait"&&firstPerf)setTS(7);if(id==="post"&&miloOpen)setTS(8)},[tutStep,tutDone,tutDis,introSeen,mCnt,tM,canP,scr,strCl,streak,firstPerf,miloOpen]);
+  const advTut=()=>{const id=TUT[tutStep]?.id;if(id==="welcome")setTS(1);else if(id==="perf"){setScr("perform");setTS(6)}else if(id==="done")setTD(true);else if(id==="post")setTD(true)};
+
+  // Grid
+  const buyMic=()=>{if(notes<mCost)return;const i=grid.findIndex(c=>!c);if(i===-1)return;setN(n=>n-mCost);setGrid(g=>{const ng=[...g];ng[i]={id:mkId(),tier:0};return ng});if(sndOn)pBuy()};
+  const doMerge=(a,b)=>{const fa=grid[a],fb=grid[b];if(!fa||!fb||a===b||fa.tier!==fb.tier||fa.tier>=TIERS.length-1)return;setMA(b);setTimeout(()=>setMA(null),500);setGrid(g=>{const ng=[...g];ng[a]=null;ng[b]={id:mkId(),tier:fb.tier+1};return ng});setTM(m=>m+1);if(sndOn)pMerge(fb.tier+1);const el=document.getElementById(`c-${b}`);if(el){const r=el.getBoundingClientRect();setParts(p=>[...p,{id:mkId(),x:r.left+r.width/2,y:r.top+r.height/2,color:TIERS[fb.tier+1].color}])}};
+  const onDrop=(e,i)=>{e.preventDefault();if(dragF!==null&&dragF!==i){if(!grid[i])setGrid(g=>{const ng=[...g];ng[i]=ng[dragF];ng[dragF]=null;return ng});else doMerge(dragF,i)}setDF(null);setDO(null)};
+  const onTap=i=>{if(sndOn)pClick();if(!grid[i]&&tapS!==null){setGrid(g=>{const ng=[...g];ng[i]=ng[tapS];ng[tapS]=null;return ng});setTapS(null);return}if(!grid[i])return;if(tapS===null)setTapS(i);else if(tapS===i)setTapS(null);else{doMerge(tapS,i);setTapS(null)}};
+
+  // Perform
+  const startPerf=async()=>{if(pCD>0||!canP)return;await startA();const a=ARTISTS[selA],ve=VENUES[vLvl];setPE(Math.floor((TIERS[bestT].income*5+songs.length*3)*ve.mult*a.mult*vibe.mult*(1+pc*0.2)));if(sndOn)pIntro(vibe.name);setRhy(true)};
+  const onRhythm=async(mult)=>{const f=Math.floor(pendE*mult);setRhy(false);setFP(true);setPCD(PCD);const a=ARTISTS[selA],ve=VENUES[vLvl];const fb=PFB[Math.floor(Math.random()*PFB.length)].replace("{a}",a.name).replace("{v}",ve.name);
+    try{const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:`Narrate "Harmony Tycoon". ${a.name} (${a.style}) performed a ${vibe.name} set at "${ve.name}" earning ${f} notes (${mult>=3?"perfect":mult>=2?"great":"decent"} rhythm). Write warm 2 sentences under 35 words. No quotes.`}]})});const d=await r.json();setPR({text:d.content?.[0]?.text||fb,earnings:f,artist:a.name,mult})}catch{setPR({text:fb,earnings:f,artist:a.name,mult})}
+    setN(n=>n+f);setTE(t=>t+f);setLE(t=>t+f)};
+  const createSong=async()=>{if(aiL||bestT<1)return;setAiL(true);const a=ARTISTS[selA];const lc=genSong(vibe.name,a.name,era.name,songs);let song={...lc,vibe:vibe.name,performer:a.name,era:era.name,id:mkId()};
+    try{const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:`Create a fictional song for "${a.name}" (${a.style}), ${vibe.name} mood, ${era.name}. Respond ONLY JSON no markdown: {"name":"creative name","description":"one atmospheric sentence","passiveBonus":${1+Math.floor(bestT*0.7)}}`}]})});const d=await r.json();const t=d.content?.find(b=>b.type==="text")?.text;if(t){const p=JSON.parse(t.replace(/```json|```/g,"").trim());song={...p,vibe:vibe.name,performer:a.name,era:era.name,id:mkId()}}}catch{}
+    setSongs(s=>[...s,song]);toast(`🎵 ${song.name}`);setAiL(false);if(sndOn){await startA();pSong(vibe.name)}};
+
+  // Milo quest popup
+  const qDone=quest?qChk(quest,gs):false;
+  const newQ=()=>{setQ({...genQuest(gs),greeting:miloGreet(gs)});if(sndOn)pClick()};
+  const claimQ=()=>{if(!quest||!qDone)return;setN(n=>n+quest.reward);setTE(t=>t+quest.reward);setLE(t=>t+quest.reward);toast(`📻 +${quest.reward}♪`);setQ(null)};
+  const claimStr=()=>{const r=Math.min(streak*20,300);setN(n=>n+r);setTE(t=>t+r);setLE(t=>t+r);setSC(true);toast(`🔥 +${r}♪`)};
+  const buyDec=(it)=>{if(notes<it.cost)return;setN(n=>n-it.cost);setPD(p=>[...p,it]);toast(`🎨 ${it.name}!`)};
+  const upV=()=>{const n=vLvl+1;if(n>=VENUES.length||notes<VENUES[n].cost||!VENUES[n].check(gs))return;setN(no=>no-VENUES[n].cost);setVL(n);toast(`🏠 ${VENUES[n].name}!`)};
+  const pReq=10000*(pc+1);
+  const doPrestige=()=>{if(lifeE<pReq)return;const np=pc+1;setPc(np);setN(50+np*30);setTE(0);setGrid(()=>{const g=Array(GRID).fill(null);g[0]={id:mkId(),tier:0};g[1]={id:mkId(),tier:0};return g});setVL(0);setSongs([]);setUA([0]);setSA(0);setTM(0);setQ(null);setPD([]);toast(`⭐ ${ERAS[Math.min(np,ERAS.length-1)].name}!`)};
+
+  const inc=getInc();
+  const visibleArtists=ARTISTS.filter((_,i)=>ulA.includes(i)).slice(0,3);
+  const nextArtist=ARTISTS.find((_,i)=>!ulA.includes(i));
+  const tabs=[{k:"stage",l:"Stage",i:"🎙️"},{k:"perform",l:"Perform",i:"🎤",lock:!canP},{k:"songs",l:"Songs",i:"📀"},{k:"progress",l:"Progress",i:"📊"}];
+  const Btn=({children,onClick,disabled,primary,style:sx})=><button onClick={onClick} disabled={disabled} style={{width:"100%",padding:12,border:"none",borderRadius:T.rs,background:disabled?"rgba(255,255,255,0.03)":primary?T.gold:`${T.gold}12`,color:disabled?T.mut:primary?T.bg:T.gold,fontWeight:700,fontSize:13,cursor:disabled?"default":"pointer",fontFamily:T.font,...sx}}>{children}</button>;
+
+  if(!loaded) return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:T.bg,color:T.gold,fontFamily:T.font}}><div style={{fontSize:32}}>🌙</div></div>;
+  if(!introSeen) return <StoryIntro onDone={()=>setIntro(true)}/>;
+
+  return <div style={{minHeight:"100vh",background:T.bg,fontFamily:T.font,color:T.text,paddingBottom:72}} onClick={()=>startA()}>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet"/>
+    <style>{`@keyframes fu{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-35px)}}@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}@keyframes su{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}@keyframes sd{0%{opacity:0;transform:translateY(-14px)}100%{opacity:1;transform:translateY(0)}}@keyframes glow{0%,100%{box-shadow:0 0 6px ${T.gold}40}50%{box-shadow:0 0 14px ${T.gold}40}}@keyframes pf{0%{transform:translate(0,0);opacity:0.9}100%{transform:translate(var(--dx),var(--dy));opacity:0}}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}::-webkit-scrollbar{display:none}`}</style>
+
+    {particles.map(p=><Particles key={p.id} x={p.x} y={p.y} color={p.color} onDone={()=>setParts(pr=>pr.filter(x=>x.id!==p.id))}/>)}
+    <div style={{position:"fixed",top:10,left:"50%",transform:"translateX(-50%)",zIndex:100,display:"flex",flexDirection:"column",gap:4,pointerEvents:"none",width:"85%",maxWidth:340}}>
+      {toasts.map(t=><div key={t.id} style={{background:T.elev,border:`1px solid ${T.bdrA}`,borderRadius:T.rs,padding:"8px 14px",color:T.gold,fontSize:13,fontWeight:600,animation:"sd 0.3s",backdropFilter:"blur(12px)",textAlign:"center"}}>{t.msg}</div>)}
+    </div>
+    {floats.map(f=><div key={f.id} style={{position:"fixed",top:50,left:`${f.x}%`,color:T.gold,fontWeight:700,fontSize:13,animation:"fu 2s forwards",zIndex:50,pointerEvents:"none"}}>+{f.amount}♪</div>)}
+
+    {/* HEADER */}
+    <div style={{position:"sticky",top:0,zIndex:40,background:"rgba(19,22,32,0.96)",backdropFilter:"blur(12px)",borderBottom:`1px solid ${T.bdr}`,padding:"8px 16px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+      <div style={{display:"flex",alignItems:"center",gap:8}}>
+        <div style={{fontFamily:T.disp,fontSize:20,color:T.gold,fontWeight:700}}>♪ {Math.floor(notes).toLocaleString()}</div>
+        <div style={{fontSize:10,color:T.sec}}>+{inc}/s{pc>0&&` · ⭐${pc}`}</div>
+      </div>
+      <div style={{display:"flex",alignItems:"center",gap:6}}>
+        <span style={{fontSize:10,color:T.mut}}>{era.icon}</span>
+        <button onClick={()=>setSnd(s=>!s)} style={{background:"none",border:"none",fontSize:14,cursor:"pointer",padding:0}}>{sndOn?"🔊":"🔇"}</button>
+        <button onClick={save} style={{background:T.card,border:`1px solid ${T.bdr}`,borderRadius:T.rx,padding:"3px 8px",fontSize:10,color:T.sec,cursor:"pointer",fontFamily:T.font}}>{saveM||"Save"}</button>
+      </div>
+    </div>
+
+    {/* Streak */}
+    {!strCl&&streak>0&&<div style={{margin:"6px 16px",padding:"8px 12px",borderRadius:T.rs,background:T.goldS,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+      <span style={{fontSize:13,fontWeight:600,color:T.gold}}>🔥 Day {streak} · +{Math.min(streak*20,300)}♪</span>
+      <button onClick={claimStr} style={{padding:"5px 12px",border:"none",borderRadius:T.rx,background:T.gold,color:T.bg,fontWeight:700,fontSize:11,cursor:"pointer",fontFamily:T.font}}>Claim</button>
+    </div>}
+
+    <div style={{padding:"0 16px",paddingTop:curTut?140:0,transition:"padding-top 0.3s"}}>
+
+      {/* ═══ STAGE ═══ */}
+      {scr==="stage"&&<div style={{animation:"su 0.2s"}}>
+        {/* Venue + vibe row */}
+        <div style={{display:"flex",gap:8,marginTop:6,marginBottom:8,alignItems:"center"}}>
+          <div style={{flex:"0 0 110px"}}><VenueSVG level={vLvl} decor={pD} w={110} h={38}/></div>
+          <div style={{flex:1,display:"flex",gap:4}}>
+            {VIBES.map((v,i)=><button key={i} onClick={()=>{setSV(i);if(sndOn)pClick()}} style={{flex:1,padding:"5px 1px",border:selV===i?`2px solid ${v.color}`:"2px solid transparent",borderRadius:T.rx,background:selV===i?`${v.color}12`:T.card,cursor:"pointer",fontFamily:T.font,textAlign:"center"}}>
+              <div style={{fontSize:13}}>{v.emoji}</div>
+              <div style={{fontSize:7,fontWeight:selV===i?700:400,color:selV===i?v.color:T.mut}}>{v.name}</div>
+              <div style={{fontSize:6,color:T.mut}}>{v.desc}</div>
+            </button>)}
+          </div>
+        </div>
+
+        {/* Inline decor buy strip */}
+        {pD.length<4&&<div style={{display:"flex",gap:4,marginBottom:8,overflowX:"auto"}}>
+          {DECOR.filter(d=>!pD.find(p=>p.id===d.id)).slice(0,4).map(d=><button key={d.id} onClick={()=>notes>=d.cost&&buyDec(d)} disabled={notes<d.cost} style={{flex:"0 0 auto",padding:"4px 10px",borderRadius:T.rx,background:T.card,border:`1px solid ${T.bdr}`,cursor:notes>=d.cost?"pointer":"default",opacity:notes>=d.cost?1:0.3,fontFamily:T.font,display:"flex",alignItems:"center",gap:4}}>
+            <span style={{fontSize:14}}>{d.emoji}</span>
+            <span style={{fontSize:9,color:T.gold,fontWeight:600}}>{d.cost}♪</span>
+          </button>)}
+        </div>}
+
+        {/* 3×3 GRID */}
+        <div style={{background:T.card,borderRadius:T.r,padding:10,border:`1px solid ${T.bdr}`,marginBottom:8}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
+            {grid.map((cell,idx)=>{
+              const tier=cell?TIERS[cell.tier]:null;const isSel=tapS===idx;const isDT=dragO===idx;
+              const canM=isDT&&dragF!==null&&cell&&grid[dragF]&&cell.tier===grid[dragF].tier;
+              return <div key={idx} id={`c-${idx}`} draggable={!!cell} onDragStart={e=>{setDF(idx);e.dataTransfer.effectAllowed="move"}} onDragEnd={()=>{setDF(null);setDO(null)}} onDragOver={e=>{e.preventDefault();setDO(idx)}} onDragLeave={()=>setDO(null)} onDrop={e=>onDrop(e,idx)} onClick={()=>onTap(idx)} style={{
+                aspectRatio:"1",borderRadius:T.rs,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",cursor:cell?"grab":"default",position:"relative",
+                background:cell?`linear-gradient(145deg,${tier.color}08,${tier.color}15)`:T.card,
+                border:`2px solid ${canM?T.gold:isSel?era.color:cell?`${tier.color}18`:T.bdr}`,
+                animation:mAn===idx?"pop 0.5s":canM?"glow 1s infinite":"none",
+                transform:isSel?"scale(1.06)":dragF===idx?"scale(0.85)":"scale(1)",opacity:dragF===idx?0.3:1,transition:"all 0.15s",
+              }}>
+                {cell&&<>
+                  <div style={{fontSize:24}}>{tier.emoji}</div>
+                  <div style={{fontSize:9,fontWeight:600,color:tier.color,marginTop:2}}>{tier.name}</div>
+                  <svg style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none"}} viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="none" stroke={tier.color} strokeWidth="1.5" strokeDasharray={`${(cell.tier+1)/7*170} 170`} strokeLinecap="round" opacity="0.2" transform="rotate(-90 30 30)"/></svg>
+                </>}
+              </div>
+            })}
+          </div>
+        </div>
+        <Btn onClick={buyMic} disabled={notes<mCost||grid.every(c=>c)} primary>🎙️ Buy Mic · {mCost}♪</Btn>
+        {!canP&&<div style={{marginTop:6,padding:8,borderRadius:T.rs,background:T.card,border:`1px solid ${T.bdr}`,textAlign:"center",fontSize:12,color:T.sec}}>🔒 Merge to <strong style={{color:T.gold}}>Studio Mic</strong> to unlock Perform</div>}
+      </div>}
+
+      {/* ═══ PERFORM ═══ */}
+      {scr==="perform"&&canP&&<div style={{animation:"su 0.2s"}}>
+        {rhythm?<RhythmGame vibe={vibe.name} venueLevel={vLvl} onComplete={onRhythm} onCancel={()=>setRhy(false)}/>:<>
+          <div style={{padding:"6px 10px",borderRadius:T.rs,background:`${vibe.color}08`,marginTop:6,marginBottom:10,fontSize:11,color:T.sec}}>
+            {songs.length<3?"Build your setlist. Every show sharpens your sound.":songs.length<8?"The crowd knows your songs. Give them a show.":"Headliner energy. They came for you."}
+          </div>
+          {/* Horizontal 3 artists + next locked */}
+          <div style={{display:"flex",gap:8,marginBottom:12,overflowX:"auto"}}>
+            {visibleArtists.map((a,_i)=>{const i=ARTISTS.indexOf(a);const is=selA===i;
+              return <button key={i} onClick={()=>{setSA(i);if(sndOn)pClick()}} style={{flex:"0 0 80px",padding:"10px 6px",border:is?`2px solid ${a.color}`:"2px solid transparent",borderRadius:T.rs,background:is?`${a.color}0d`:T.card,cursor:"pointer",fontFamily:T.font,textAlign:"center"}}>
+                <div style={{width:40,height:40,borderRadius:"50%",background:`${a.color}20`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,margin:"0 auto 4px"}}>{a.emoji}</div>
+                <div style={{fontSize:10,fontWeight:700,color:T.text}}>{a.name}</div>
+                <div style={{fontSize:8,color:T.mut}}>×{a.mult}</div>
+              </button>})}
+            {nextArtist&&<div style={{flex:"0 0 80px",padding:"10px 6px",borderRadius:T.rs,background:T.card,textAlign:"center",opacity:0.35}}>
+              <div style={{width:40,height:40,borderRadius:"50%",background:T.elev,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,margin:"0 auto 4px"}}>?</div>
+              <div style={{fontSize:10,fontWeight:700,color:T.mut}}>???</div>
+              <div style={{fontSize:8,color:T.mut}}>{nextArtist.rd}</div>
+            </div>}
+          </div>
+          <Btn onClick={startPerf} disabled={pCD>0} primary>{pCD>0?`⏱️ ${pCD}s`:`🎤 Perform · ${VENUES[vLvl].notes+vLvl*2} notes`}</Btn>
+          <div style={{marginTop:6}}><Btn onClick={createSong} disabled={aiL||bestT<1}>{aiL?"✨ Creating...":"✨ Create Song"}</Btn></div>
+          {pRes&&<div style={{marginTop:10,borderRadius:T.r,overflow:"hidden",animation:"su 0.25s",border:`1px solid ${T.bdrA}`}}>
+            <div style={{padding:"14px",background:`linear-gradient(180deg,${vibe.color}15,transparent)`,textAlign:"center",position:"relative",overflow:"hidden"}}>
+              <div style={{position:"absolute",bottom:0,left:0,right:0,display:"flex",justifyContent:"center",gap:2,opacity:0.3}}>{[...Array(Math.min(vLvl+3,12))].map((_,i)=><div key={i} style={{width:6+Math.random()*4,height:10+Math.random()*8+vLvl*2,borderRadius:"50% 50% 0 0",background:vibe.color,opacity:0.3+Math.random()*0.4}}/>)}</div>
+              <div style={{fontSize:28,marginBottom:2}}>{pRes.mult>=3?"🌟":pRes.mult>=2?"✨":"🎵"}</div>
+              <div style={{fontFamily:T.disp,fontSize:22,color:T.gold,position:"relative"}}>+{pRes.earnings.toLocaleString()}♪</div>
+              <div style={{display:"flex",justifyContent:"center",gap:6,marginTop:4}}><span style={{fontSize:10,color:T.sec,background:T.goldS,padding:"2px 8px",borderRadius:20,fontWeight:600}}>×{pRes.mult}</span><span style={{fontSize:10,color:T.sec,background:`${vibe.color}15`,padding:"2px 8px",borderRadius:20,fontWeight:600}}>{vibe.emoji} {vibe.name}</span></div>
+            </div>
+            <div style={{padding:"8px 14px",background:T.card,fontSize:12,fontStyle:"italic",color:T.sec,lineHeight:1.5}}>{pRes.text}</div>
+          </div>}
+        </>}
+      </div>}
+
+      {/* ═══ SONGS ═══ */}
+      {scr==="songs"&&<div style={{animation:"su 0.2s",marginTop:8}}>
+        {songs.length===0?<div style={{textAlign:"center",padding:"36px 20px",color:T.mut}}><div style={{fontSize:36,marginBottom:8}}>🎵</div><div style={{fontSize:14}}>No songs yet</div></div>:<>
+        {(()=>{const top=[...songs].sort((a,b)=>(b.passiveBonus||0)-(a.passiveBonus||0))[0];const vd=VIBES.find(v=>v.name===top.vibe);return <div style={{padding:14,borderRadius:T.r,background:`linear-gradient(135deg,${vd?.color||T.gold}10,${T.gold}06)`,border:`1px solid ${T.bdrA}`,marginBottom:10,textAlign:"center"}}>
+          <div style={{fontSize:10,fontWeight:700,color:T.gold,textTransform:"uppercase",letterSpacing:"1.5px",marginBottom:4}}>🏆 #1 Hit</div>
+          <div style={{fontFamily:T.disp,fontSize:18,color:T.text}}>{top.name}</div>
+          <div style={{fontSize:12,color:T.sec,marginTop:2}}>{top.performer} · +{top.passiveBonus}/s</div>
+        </div>})()}
+        {albB>0&&<div style={{padding:8,borderRadius:T.rs,background:T.goldS,marginBottom:8,fontSize:12,color:T.gold,fontWeight:600,textAlign:"center"}}>💿 Album combo: +{albB}/s</div>}
+        <div style={{display:"flex",flexDirection:"column",gap:6}}>
+          {[...songs].sort((a,b)=>(b.passiveBonus||0)-(a.passiveBonus||0)).map((s,i)=>{const vd=VIBES.find(v=>v.name===s.vibe);const pl=playS===s.id;
+            return <button key={s.id} onClick={async()=>{await startA();setPS(s.id);pSong(s.vibe);setTimeout(()=>setPS(null),3000)}} style={{padding:"10px 12px",borderRadius:T.rs,background:pl?T.elev:T.card,border:`1px solid ${pl?T.bdrA:T.bdr}`,cursor:"pointer",textAlign:"left",fontFamily:T.font,width:"100%",display:"flex",gap:10,alignItems:"center"}}>
+              <div style={{width:24,height:24,borderRadius:"50%",background:i===0?T.gold:i<3?T.goldS:T.elev,display:"flex",alignItems:"center",justifyContent:"center",fontSize:i<3?11:10,fontWeight:700,color:i===0?T.bg:i<3?T.gold:T.mut,flexShrink:0}}>{i+1}</div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontWeight:700,fontSize:13,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{pl?"🔊":"▶"} {s.name}</div>
+                <div style={{fontSize:10,color:T.mut}}>{s.performer} · +{s.passiveBonus}/s</div>
+              </div>
+              <span style={{fontSize:9,padding:"2px 6px",borderRadius:20,background:`${vd?.color||"#555"}12`,color:vd?.color,fontWeight:600,flexShrink:0}}>{s.vibe}</span>
+            </button>})}
+        </div></>}
+      </div>}
+
+      {/* ═══ PROGRESS ═══ */}
+      {scr==="progress"&&<div style={{animation:"su 0.2s",marginTop:8}}>
+        {/* Current venue */}
+        <div style={{padding:12,borderRadius:T.r,background:T.card,border:`1px solid ${T.bdrA}`,marginBottom:10,textAlign:"center"}}>
+          <div style={{fontSize:24}}>{VENUES[vLvl].emoji}</div>
+          <div style={{fontFamily:T.disp,fontSize:16,color:T.text}}>{VENUES[vLvl].name}</div>
+          <div style={{fontSize:12,color:T.gold,fontWeight:600}}>×{VENUES[vLvl].mult} income</div>
+          <div style={{fontSize:11,color:T.sec,fontStyle:"italic",marginTop:4}}>{VFLAV[vLvl]}</div>
+        </div>
+
+        {/* Next venue */}
+        {vLvl<VENUES.length-1&&(()=>{const nv=VENUES[vLvl+1];const meets=nv.check(gs);const can=meets&&notes>=nv.cost;
+          return <div style={{padding:10,borderRadius:T.rs,display:"flex",alignItems:"center",gap:10,marginBottom:10,background:T.card,border:`1px solid ${T.bdr}`,opacity:meets?1:0.5}}>
+            <span style={{fontSize:18}}>{nv.emoji}</span>
+            <div style={{flex:1}}><div style={{fontWeight:600,fontSize:13,color:T.text}}>{nv.name} <span style={{color:T.sec}}>×{nv.mult}</span></div>{!meets&&nv.rd&&<div style={{fontSize:10,color:T.err}}>{nv.rd}</div>}</div>
+            {meets&&<button onClick={upV} disabled={!can} style={{padding:"5px 10px",border:"none",borderRadius:T.rx,background:can?T.gold:"rgba(255,255,255,0.03)",color:can?T.bg:T.mut,fontWeight:700,fontSize:11,cursor:can?"pointer":"default",fontFamily:T.font}}>{nv.cost.toLocaleString()}♪</button>}
+          </div>})()}
+
+        {/* Collection */}
+        <div style={{fontSize:11,fontWeight:600,color:T.mut,textTransform:"uppercase",letterSpacing:"1px",marginBottom:6}}>Collection</div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:6,marginBottom:10}}>
+          <div style={{padding:10,borderRadius:T.rs,background:T.card,border:`1px solid ${T.bdr}`}}>
+            <div style={{fontSize:10,color:T.mut,marginBottom:4}}>Mics</div>
+            <div style={{display:"flex",gap:3,flexWrap:"wrap"}}>{TIERS.map((t,i)=>{const has=grid.some(c=>c&&c.tier>=i);return <div key={i} style={{width:22,height:22,borderRadius:5,background:has?`${t.color}20`:T.elev,border:`1px solid ${has?t.color+"40":T.bdr}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:has?10:7}}>{has?t.emoji:"?"}</div>})}</div>
+          </div>
+          <div style={{padding:10,borderRadius:T.rs,background:T.card,border:`1px solid ${T.bdr}`}}>
+            <div style={{fontSize:10,color:T.mut,marginBottom:4}}>Artists</div>
+            <div style={{display:"flex",gap:3,flexWrap:"wrap"}}>{ARTISTS.map((a,i)=>{const ul=ulA.includes(i);return <div key={i} style={{width:22,height:22,borderRadius:11,background:ul?`${a.color}20`:T.elev,border:`1px solid ${ul?a.color+"40":T.bdr}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:ul?10:7}}>{ul?a.emoji:"?"}</div>})}</div>
+          </div>
+        </div>
+
+        {/* Milestones as pills */}
+        <div style={{fontSize:11,fontWeight:600,color:T.mut,textTransform:"uppercase",letterSpacing:"1px",marginBottom:6}}>Milestones</div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:10}}>
+          {MS.map(m=>{const done=dMS.includes(m.id);return <div key={m.id} style={{padding:"5px 10px",borderRadius:T.rx,background:done?T.goldS:T.card,border:`1px solid ${done?T.bdrA:T.bdr}`,display:"flex",alignItems:"center",gap:5,opacity:done?0.7:1}}>
+            <span style={{fontSize:12}}>{m.icon}</span><span style={{fontSize:10,fontWeight:600,color:done?T.gold:T.text,textDecoration:done?"line-through":"none"}}>{m.name}</span>
+            {m.rw>0&&!done&&<span style={{fontSize:9,color:T.gold}}>+{m.rw}</span>}
+          </div>})}
+        </div>
+
+        {/* Prestige */}
+        <div style={{padding:12,borderRadius:T.r,background:T.card,border:`1px solid ${T.bdr}`}}>
+          <div style={{fontWeight:700,fontSize:13,color:T.gold}}>⭐ Prestige → {ERAS[Math.min(pc+1,ERAS.length-1)]?.name}</div>
+          <div style={{fontSize:11,color:T.sec,marginBottom:6}}>Reset for +20% permanent income</div>
+          <div style={{width:"100%",height:5,borderRadius:3,background:"rgba(255,255,255,0.04)",marginBottom:6,overflow:"hidden"}}><div style={{height:"100%",borderRadius:3,background:`linear-gradient(90deg,${era.color},${T.gold})`,width:`${Math.min(100,lifeE/pReq*100)}%`,transition:"width 0.5s"}}/></div>
+          <Btn onClick={doPrestige} disabled={lifeE<pReq} primary>{lifeE>=pReq?"Prestige Now":`${lifeE.toLocaleString()} / ${pReq.toLocaleString()}`}</Btn>
+        </div>
+      </div>}
+    </div>
+
+    {/* ── FLOATING MILO (quest popup) ── */}
+    {tutDone&&!rhythm&&<>
+      <button onClick={()=>{setMiloOpen(o=>!o);if(sndOn)pClick()}} style={{position:"fixed",bottom:80,right:12,zIndex:45,width:48,height:48,borderRadius:24,background:T.card,border:`2px solid ${quest&&qDone?T.ok:T.bdrA}`,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 16px rgba(0,0,0,0.4)",animation:quest&&qDone?"pulse 2s infinite":"none",padding:0}}>
+        <MiloFace size={36} mood={quest&&qDone?"excited":"smile"}/>
+        {quest&&qDone&&<div style={{position:"absolute",top:-2,right:-2,width:10,height:10,borderRadius:5,background:T.ok,border:`2px solid ${T.bg}`}}/>}
+      </button>
+      {miloOpen&&<div style={{position:"fixed",bottom:136,right:12,zIndex:44,width:280,animation:"su 0.2s"}}>
+        <div style={{background:T.elev,border:`1px solid ${T.bdrA}`,borderRadius:T.r,padding:14,boxShadow:"0 8px 32px rgba(0,0,0,0.5)"}}>
+          {quest?<>
+            <div style={{fontSize:12,fontStyle:"italic",color:T.gold,marginBottom:6}}>"{quest.greeting}"</div>
+            <div style={{fontSize:13,fontWeight:700,color:T.text,marginBottom:4}}>{quest.task}</div>
+            <div style={{fontSize:12,color:T.gold,fontWeight:600}}>+{quest.reward}♪</div>
+            <div style={{padding:"5px 8px",borderRadius:T.rx,background:qDone?"rgba(107,203,119,0.08)":"rgba(224,96,96,0.06)",margin:"8px 0",textAlign:"center"}}>
+              <span style={{fontSize:11,fontWeight:600,color:qDone?T.ok:T.err}}>{qDone?"✅ Done!":"⏳ Working..."}</span>
+            </div>
+            <Btn onClick={claimQ} disabled={!qDone} primary>Collect +{quest.reward}♪</Btn>
+            <div style={{marginTop:4}}><Btn onClick={newQ}>New Quest</Btn></div>
+          </>:<>
+            <div style={{fontSize:12,color:T.sec,marginBottom:8}}>{miloGreet(gs)}</div>
+            <Btn onClick={newQ} primary>Get Quest</Btn>
+          </>}
+        </div>
+      </div>}
+    </>}
+
+    {/* ── TUTORIAL BUBBLE ── */}
+    {curTut&&<div style={{position:"fixed",top:!strCl&&streak>0?100:52,left:0,right:0,zIndex:90,padding:"0 12px",animation:"sd 0.3s",transition:"top 0.3s"}}>
+      <div style={{background:"#1e2338",border:`1.5px solid ${T.bdrA}`,borderRadius:16,padding:14,boxShadow:"0 8px 32px rgba(0,0,0,0.5)",maxWidth:360,margin:"0 auto"}}>
+        <div style={{display:"flex",gap:12,alignItems:"flex-start"}}>
+          <MiloFace size={48} mood={curTut.mood||"smile"}/>
+          <div style={{flex:1}}>
+            <div style={{fontSize:10,fontWeight:700,color:T.gold,textTransform:"uppercase",letterSpacing:"0.8px",marginBottom:3}}>Milo Beats</div>
+            <div style={{fontSize:13,color:T.text,lineHeight:1.5}}>{curTut.text}</div>
+            <div style={{display:"flex",gap:6,marginTop:10}}>
+              {curTut.btn&&<button onClick={advTut} style={{flex:1,padding:"8px 12px",border:"none",borderRadius:T.rx,background:T.gold,color:T.bg,fontWeight:700,fontSize:12,cursor:"pointer",fontFamily:T.font}}>{curTut.btn}</button>}
+              {curTut.id!=="welcome"&&<button onClick={()=>setTDis(true)} style={{padding:"8px 12px",border:`1px solid ${T.bdr}`,borderRadius:T.rx,background:"transparent",color:T.mut,fontSize:12,cursor:"pointer",fontFamily:T.font}}>Skip</button>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>}
+
+    {/* ── BOTTOM NAV (4 tabs) ── */}
+    <div style={{position:"fixed",bottom:0,left:0,right:0,zIndex:40,background:"rgba(19,22,32,0.97)",backdropFilter:"blur(16px)",borderTop:`1px solid ${T.bdr}`,display:"flex",padding:"4px 8px",paddingBottom:"max(4px,env(safe-area-inset-bottom))"}}>
+      {tabs.map(tab=><button key={tab.k} onClick={()=>{if(!tab.lock){setScr(tab.k);if(sndOn)pClick()}}} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:2,border:"none",background:"transparent",cursor:tab.lock?"default":"pointer",padding:"6px 0",fontFamily:T.font}}>
+        <span style={{fontSize:20,opacity:tab.lock?0.12:scr===tab.k?1:0.4}}>{tab.i}</span>
+        <span style={{fontSize:10,fontWeight:scr===tab.k?700:500,color:tab.lock?"#1a1a2a":scr===tab.k?T.gold:T.mut}}>{tab.l}</span>
+      </button>)}
+    </div>
+  </div>
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(HarmonyTycoon));
+</script>
+</body>
+</html>
