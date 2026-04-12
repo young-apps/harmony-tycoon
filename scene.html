@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SCENE</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#faf6f0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪩</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body,#root{height:100%;overflow-x:hidden}
+body{background:#faf6f0;font-family:'DM Sans',sans-serif;color:#1a1714}
+::-webkit-scrollbar{display:none}
+@keyframes fu{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes fd{0%{opacity:0;transform:translateY(-10px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes ci{0%{opacity:0;transform:translateX(30px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes su{0%{transform:translateY(100%)}100%{transform:translateY(0)}}
+@keyframes mi{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes pour{0%{height:0}100%{height:100%}}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+@keyframes glow{0%,100%{box-shadow:0 0 8px #c9943e40}50%{box-shadow:0 0 20px #c9943e60}}
+input:focus{border-color:#e8665a !important;outline:none}
+</style>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useCallback,useRef} = React;
+
+const C={bg:"#faf6f0",card:"#fff",elev:"#f2ece3",ink:"#1a1714",sec:"#7a7168",mut:"#b5aca0",blush:"#e8665a",gold:"#c9943e",sage:"#6b8f71",dusk:"#8a6fb0",sky:"#4a8db7",bdr:"rgba(26,23,20,0.08)",bdrA:"rgba(232,102,90,0.25)",r:20,rs:14,rx:8};
+const mkId=()=>Math.random().toString(36).slice(2,9);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+
+// ═══ DATA ═══
+const VENUES=[
+  {id:"pregame",name:"Pregame",emoji:"🛋️",rep:0,phase:0,color:C.dusk,flavor:"Someone's apartment. Tito's is out.",pool:"pregame",mgType:"shots"},
+  {id:"dbl",name:"DBL",emoji:"🍸",rep:0,phase:1,color:C.sky,flavor:"Low-key. Good drinks. Talking.",pool:"chill",mgType:"pour"},
+  {id:"mickeys",name:"Mickey's",emoji:"🍻",rep:100,phase:1,color:C.sage,flavor:"Dive energy.",pool:"chill",mgType:"pour"},
+  {id:"vers",name:"VERS",emoji:"🥂",rep:300,phase:1,color:C.dusk,flavor:"Rooftop. Cute crowd.",pool:"chill",mgType:"pour"},
+  {id:"hardware",name:"Hardware",emoji:"⚙️",rep:800,phase:2,color:"#8a8a8a",flavor:"Late. Loud. Messy.",pool:"latenight",mgType:"dance"},
+  {id:"rise",name:"Rise",emoji:"🌹",rep:2000,phase:2,color:C.blush,flavor:"Sweaty. Dark. No phones.",pool:"latenight",mgType:"dance"},
+  {id:"lebain",name:"Le Bain (Sunday)",emoji:"☀️",rep:5000,phase:3,color:C.gold,flavor:"Sunday rooftop. The scene.",pool:"lebain",mgType:"vibe"},
+  {id:"hmd",name:"HMD Ticket Party",emoji:"🎫",rep:12000,phase:4,color:"#1a1714",flavor:"HMD finds you.",pool:"underground",mgType:"vibe"},
+  {id:"basement",name:"Basement",emoji:"🖤",rep:28000,phase:5,color:"#2a2520",flavor:"Strict door. No phones.",pool:"basement",mgType:"vibe"},
+  {id:"pride",name:"Pride Parties",emoji:"🏳️‍🌈",rep:65000,phase:6,color:C.blush,flavor:"Every list.",pool:"festival",mgType:"dance"},
+  {id:"amsterdam",name:"World Pride Amsterdam",emoji:"🇳🇱",rep:150000,phase:7,color:C.sky,flavor:"Canal boats. History.",pool:"world",mgType:"dance"},
+];
+const PHASES=[
+  {num:0,name:"Pre-Game",icon:"🛋️"},{num:1,name:"Warm Up",icon:"🍸"},
+  {num:2,name:"Late Night",icon:"🌃"},{num:3,name:"The Scene",icon:"☀️"},
+  {num:4,name:"Inner Circle",icon:"🎫"},{num:5,name:"Exclusive",icon:"🖤"},
+  {num:6,name:"Pride",icon:"🏳️‍🌈"},{num:7,name:"International",icon:"🌍"},
+];
+const VIBES=[
+  {name:"Lowkey",emoji:"🌙",color:C.sage,m:0.8},
+  {name:"Main Character",emoji:"💅",color:C.blush,m:1.3},
+  {name:"Unhinged",emoji:"🫠",color:C.dusk,m:1.5},
+  {name:"Golden Hour",emoji:"🌅",color:C.gold,m:1.0},
+];
+const ERAS=[{name:"Fresh",icon:"🌱"},{name:"Regular",icon:"🍸"},{name:"Known",icon:"🪩"},{name:"Connected",icon:"📱"},{name:"Legendary",icon:"👑"},{name:"Immortal",icon:"💎"}];
+const FRIENDS=[
+  {id:"marc",name:"Marc",emoji:"👯",mult:1.0,req:0,bio:"Day one. Always down."},
+  {id:"jake",name:"Jake",emoji:"🧔",mult:1.1,req:0,bio:"Recently single. Loudly."},
+  {id:"sarah",name:"Sarah",emoji:"💇‍♀️",mult:1.15,req:100,bio:"Always 20 min late."},
+  {id:"diego",name:"Diego",emoji:"🕺",mult:1.25,req:800,bio:"Dances on everything."},
+  {id:"priya",name:"Priya",emoji:"🍸",mult:1.3,req:2000,bio:"Knows every bartender."},
+  {id:"tommy",name:"Tommy",emoji:"📱",mult:1.5,req:5000,bio:"40K followers."},
+  {id:"alex",name:"Alex",emoji:"🖤",mult:1.8,req:12000,bio:"Only out after midnight."},
+  {id:"nina",name:"Nina",emoji:"👑",mult:2.2,req:28000,bio:"Scene royalty."},
+];
+const ARCS={
+  jake:[[
+    "Jake's scrolling his ex's Instagram under the table.",
+    "Jake made out with a stranger to prove he's fine.",
+    "Jake actually seems genuinely happy tonight.",
+    "Jake brought the guy from last week. Holding hands.",
+  ]],
+  sarah:[[
+    "Sarah texted 'leaving now.' She has not left.",
+    "Sarah showed up on time. Everyone stunned.",
+  ],[
+    "Sarah keeps checking her phone. There's a guy.",
+    "Sarah's 'just a friend' is here. Can't stop touching.",
+  ]],
+  diego:[["Diego is on a platform. It's been 10 minutes.","A promoter asked Diego to go-go dance."]],
+};
+
+function getStory(fid,prog){const arcs=ARCS[fid];if(!arcs)return null;const ai=Math.floor(Math.random()*arcs.length);const k=fid+"_"+ai;const idx=prog[k]||0;if(idx>=arcs[ai].length)return null;return{key:k,text:arcs[ai][idx]}}
+function genGC(friends,pn,vn){
+  const t={marc:["Already here lol","Tonight's gonna be INSANE",pn+" don't flake"],jake:["Do I look ok??","I need tonight","Who's single"],sarah:["Leaving now!!! (hasn't left)","20 min away (45 min away)","Should I bring tequila"],diego:["What's the music situation","Ready to DANCE"],priya:["I know the bartender","Shots or responsible? Lol"],tommy:["Content tonight?","Nobody tag me. Jk tag me"],alex:["Midnight.","..."],nina:["I know the owner","Wear something good"]};
+  return friends.slice(0,3).map(f=>({from:f.name,emoji:f.emoji,text:pick(t[f.id]||[f.name+": omw"])}));
+}
+function marcSays(rep,pn){
+  if(rep<200)return pick([`Nobody knows us, ${pn}. Yet.`,`Baby steps.`,`Everyone starts at DBL.`]);
+  if(rep<2000)return pick([`People recognize us.`,`We're on a list, ${pn}.`]);
+  if(rep<15000)return pick([`Promoter texted ME.`,`We don't wait in lines, ${pn}.`]);
+  return pick([`${pn}, we ARE the scene.`,`Iconic.`,`They'll write about us.`]);
+}
+
+// ═══ MINIGAMES ═══
+
+// Shot Roulette — tap to stop the fill at the line
+function ShotGame({onDone}){
+  const[phase,setPhase]=useState("ready"); // ready, filling, result
+  const[level,setLevel]=useState(0); // 0-100
+  const[round,setRound]=useState(0);
+  const[scores,setScores]=useState([]);
+  const target=70; // sweet spot
+  const af=useRef(null);
+  const st=useRef(null);
+
+  const go=()=>{setPhase("filling");setLevel(0);st.current=Date.now();
+    const tick=()=>{const e=(Date.now()-st.current)/1000;const l=Math.min(100,e*55);setLevel(l);if(l<100)af.current=requestAnimationFrame(tick);else{setScores(s=>[...s,0]);if(round>=2)setPhase("result");else{setRound(r=>r+1);setPhase("ready")}}};
+    af.current=requestAnimationFrame(tick)};
+
+  const tap=()=>{if(phase!=="filling")return;cancelAnimationFrame(af.current);
+    const diff=Math.abs(level-target);const sc=diff<5?3:diff<12?2:diff<25?1:0;
+    setScores(s=>[...s,sc]);
+    if(round>=2)setTimeout(()=>setPhase("result"),300);
+    else{setRound(r=>r+1);setTimeout(()=>setPhase("ready"),500)}};
+
+  if(phase==="result"){const total=scores.reduce((a,b)=>a+b,0);const mult=total>=8?2.0:total>=5?1.5:total>=3?1.2:0.8;
+    return<div style={{textAlign:"center",padding:"24px 16px",animation:"fu .3s"}}>
+      <div style={{fontSize:44,marginBottom:6}}>{total>=8?"🌟":total>=5?"✨":total>=3?"👌":"🫠"}</div>
+      <div style={{fontFamily:"'Instrument Serif',serif",fontSize:22,color:C.ink}}>{total>=8?"Perfect Pours":total>=5?"Solid Pregame":total>=3?"Getting There":"Messy Start"}</div>
+      <div style={{fontSize:13,color:C.sec,margin:"6px 0"}}>{scores.map((s,i)=>s>=3?"🟢":s>=2?"🟡":"🔴").join(" ")}</div>
+      <div style={{fontSize:14,color:C.gold,fontWeight:700,marginBottom:16}}>x{mult} bonus</div>
+      <button onClick={()=>onDone(mult)} style={{padding:"12px 36px",border:`2px solid ${C.ink}`,borderRadius:40,background:"transparent",color:C.ink,fontWeight:700,cursor:"pointer"}}>Let's go →</button>
+    </div>}
+
+  return<div onClick={phase==="ready"?go:tap} style={{textAlign:"center",padding:"24px 16px",cursor:"pointer"}}>
+    <div style={{fontSize:11,color:C.sec,letterSpacing:"2px",marginBottom:6}}>SHOT {round+1} OF 3</div>
+    <div style={{fontSize:20,marginBottom:12}}>{phase==="ready"?"Tap to pour":"Tap to stop!"}</div>
+    <div style={{position:"relative",width:60,height:120,margin:"0 auto",borderRadius:8,border:`2px solid ${C.bdr}`,background:C.elev,overflow:"hidden"}}>
+      {/* Target line */}
+      <div style={{position:"absolute",bottom:`${target}%`,left:0,right:0,height:2,background:C.blush,zIndex:2}}/>
+      <div style={{position:"absolute",bottom:`${target-5}%`,left:0,right:0,height:`10%`,background:`${C.sage}15`,zIndex:1}}/>
+      {/* Fill */}
+      <div style={{position:"absolute",bottom:0,left:0,right:0,height:`${level}%`,background:level>85?C.blush:level>60?C.gold:`${C.sky}80`,transition:phase==="filling"?"none":"height .2s",borderRadius:"0 0 6px 6px"}}/>
+    </div>
+    <div style={{marginTop:12,display:"flex",justifyContent:"center",gap:8}}>
+      {scores.map((s,i)=><div key={i} style={{width:24,height:24,borderRadius:12,background:s>=3?C.sage:s>=2?C.gold:C.blush,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,color:"#fff",fontWeight:700}}>{s>=3?"✓":s>=2?"~":"✗"}</div>)}
+      {[...Array(3-scores.length)].map((_,i)=><div key={`e${i}`} style={{width:24,height:24,borderRadius:12,background:C.elev,border:`1px solid ${C.bdr}`}}/>)}
+    </div>
+  </div>;
+}
+
+// Pour Game — stop the pour at the right level for a drink
+function PourGame({onDone}){
+  const[phase,setPhase]=useState("ready");
+  const[level,setLevel]=useState(0);
+  const[round,setRound]=useState(0);
+  const[scores,setScores]=useState([]);
+  const drinks=["🍸","🍹","🥂"];
+  const targets=[65,75,60];
+  const af=useRef(null);const st=useRef(null);
+
+  const go=()=>{setPhase("filling");setLevel(0);st.current=Date.now();
+    const spd=40+round*8;
+    const tick=()=>{const e=(Date.now()-st.current)/1000;const l=Math.min(100,e*spd);setLevel(l);if(l<100)af.current=requestAnimationFrame(tick);else{setScores(s=>[...s,0]);if(round>=2)setPhase("result");else{setRound(r=>r+1);setPhase("ready")}}};
+    af.current=requestAnimationFrame(tick)};
+
+  const tap=()=>{if(phase!=="filling")return;cancelAnimationFrame(af.current);
+    const diff=Math.abs(level-targets[round]);const sc=diff<6?3:diff<14?2:diff<25?1:0;
+    setScores(s=>[...s,sc]);
+    if(round>=2)setTimeout(()=>setPhase("result"),300);
+    else{setRound(r=>r+1);setTimeout(()=>setPhase("ready"),500)}};
+
+  if(phase==="result"){const total=scores.reduce((a,b)=>a+b,0);const mult=total>=8?2.0:total>=5?1.5:total>=3?1.2:0.8;
+    return<div style={{textAlign:"center",padding:"24px 16px",animation:"fu .3s"}}>
+      <div style={{fontSize:44,marginBottom:6}}>{total>=8?"🍸":total>=5?"✨":"👌"}</div>
+      <div style={{fontFamily:"'Instrument Serif',serif",fontSize:22,color:C.ink}}>{total>=8?"Perfect Order":total>=5?"Good Taste":total>=3?"Decent":"Spilled a Bit"}</div>
+      <div style={{fontSize:14,color:C.gold,fontWeight:700,margin:"8px 0 16px"}}>x{mult} bonus</div>
+      <button onClick={()=>onDone(mult)} style={{padding:"12px 36px",border:`2px solid ${C.ink}`,borderRadius:40,background:"transparent",color:C.ink,fontWeight:700,cursor:"pointer"}}>Cheers →</button>
+    </div>}
+
+  return<div onClick={phase==="ready"?go:tap} style={{textAlign:"center",padding:"24px 16px",cursor:"pointer"}}>
+    <div style={{fontSize:11,color:C.sec,letterSpacing:"2px",marginBottom:4}}>ORDERING DRINKS</div>
+    <div style={{fontSize:32,marginBottom:8}}>{drinks[round]}</div>
+    <div style={{fontSize:14,marginBottom:12}}>{phase==="ready"?"Tap to pour":"Tap to stop!"}</div>
+    <div style={{position:"relative",width:50,height:110,margin:"0 auto",borderRadius:"0 0 8px 8px",border:`2px solid ${C.bdr}`,borderTop:"none",background:C.elev,overflow:"hidden"}}>
+      <div style={{position:"absolute",bottom:`${targets[round]}%`,left:-4,right:-4,height:2,background:C.sage,zIndex:2}}/>
+      <div style={{position:"absolute",bottom:`${targets[round]-5}%`,left:0,right:0,height:"10%",background:`${C.sage}15`}}/>
+      <div style={{position:"absolute",bottom:0,left:0,right:0,height:`${level}%`,background:level>90?C.blush:`${C.gold}cc`,borderRadius:"0 0 6px 6px"}}/>
+    </div>
+    <div style={{marginTop:10,display:"flex",justifyContent:"center",gap:6}}>
+      {scores.map((s,i)=><span key={i} style={{fontSize:14}}>{s>=3?"🟢":s>=2?"🟡":"🔴"}</span>)}
+      {[...Array(3-scores.length)].map((_,i)=><span key={`e${i}`} style={{fontSize:14}}>⚪</span>)}
+    </div>
+  </div>;
+}
+
+// Dance Floor — catch beats, dodge bad vibes
+function DanceGame({onDone,isCircuit}){
+  const BAD=isCircuit?[{e:"🐻",p:-3},{e:"😬",p:-2},{e:"💀",p:-3}]:[{e:"😬",p:-3},{e:"🫗",p:-2},{e:"👰",p:-2}];
+  const GOOD=[{e:"🎵",p:2},{e:"💃",p:3},{e:"✨",p:2},{e:"🔥",p:3}];
+  const[ph,setPh]=useState("ready");
+  const[px,setPx]=useState(50);
+  const[items,setItems]=useState([]);
+  const[score,setScore]=useState(0);
+  const[time,setTime]=useState(10);
+  const[fl,setFl]=useState([]);
+
+  useEffect(()=>{if(ph!=="go")return;const t=setInterval(()=>setTime(t=>{if(t<=1){setPh("done");return 0}return t-1}),1000);return()=>clearInterval(t)},[ph]);
+  useEffect(()=>{if(ph!=="go")return;const t=setInterval(()=>{const g=Math.random()>0.3;const it=g?pick(GOOD):pick(BAD);setItems(p=>[...p,{id:mkId(),x:8+Math.random()*84,y:-5,e:it.e,p:it.p,g}])},550);return()=>clearInterval(t)},[ph]);
+  useEffect(()=>{if(ph!=="go")return;const t=setInterval(()=>setItems(p=>p.map(i=>({...i,y:i.y+3.2})).filter(i=>i.y<105)),50);return()=>clearInterval(t)},[ph]);
+  useEffect(()=>{if(ph!=="go")return;setItems(p=>{let sa=0;const n=p.filter(i=>{if(i.y>70&&i.y<95&&Math.abs(i.x-px)<14){sa+=i.p;setFl(f=>[...f,{id:mkId(),x:i.x,g:i.p>0,ts:Date.now()}]);return false}return true});if(sa)setScore(s=>s+sa);return n})},[px,ph]);
+  useEffect(()=>{const t=setInterval(()=>setFl(f=>f.filter(x=>Date.now()-x.ts<400)),200);return()=>clearInterval(t)},[]);
+  const mv=e=>{if(ph!=="go")return;const r=e.currentTarget.getBoundingClientRect();const cx=e.touches?e.touches[0].clientX:e.clientX;setPx(clamp(((cx-r.left)/r.width)*100,5,95))};
+
+  if(ph==="done"){const m=score>=20?2.0:score>=12?1.5:score>=5?1.2:0.8;
+    return<div style={{textAlign:"center",padding:"24px 16px",animation:"fu .3s"}}><div style={{fontSize:44,marginBottom:6}}>{score>=20?"🌟":score>=12?"✨":"👌"}</div><div style={{fontFamily:"'Instrument Serif',serif",fontSize:22,color:C.ink}}>{score>=20?"On Fire":score>=12?"Smooth":score>=5?"Survived":"Rough"}</div><div style={{fontSize:14,color:C.gold,fontWeight:700,margin:"8px 0 16px"}}>x{m} bonus</div><button onClick={()=>onDone(m)} style={{padding:"12px 36px",border:`2px solid ${C.ink}`,borderRadius:40,background:"transparent",color:C.ink,fontWeight:700,cursor:"pointer"}}>Continue →</button></div>}
+
+  if(ph==="ready")return<div onClick={()=>setPh("go")} style={{textAlign:"center",padding:"28px 16px",cursor:"pointer"}}><div style={{fontSize:40,marginBottom:8}}>💃</div><div style={{fontFamily:"'Instrument Serif',serif",fontSize:20,color:C.ink,marginBottom:6}}>Hit the Dance Floor</div><div style={{fontSize:12,color:C.sec,marginBottom:4}}>Catch the beats 🎵🔥 Dodge the bad vibes {isCircuit?"🐻😬":"😬🫗👰"}</div><div style={{fontSize:11,color:C.blush,fontWeight:700,letterSpacing:"2px",marginTop:12}}>TAP TO START</div></div>;
+
+  return<div onMouseMove={mv} onTouchMove={e=>{e.preventDefault();mv(e)}} style={{position:"relative",height:250,background:C.card,borderRadius:C.r,overflow:"hidden",border:`1px solid ${C.bdr}`,touchAction:"none",cursor:"pointer"}}>
+    <div style={{position:"absolute",top:8,left:12,fontSize:11,color:C.mut,fontWeight:700,zIndex:2}}>⏱{time}</div>
+    <div style={{position:"absolute",top:8,right:12,fontSize:11,color:score>=0?C.sage:C.blush,fontWeight:700,zIndex:2}}>{score}</div>
+    {items.map(i=><div key={i.id} style={{position:"absolute",left:`${i.x}%`,top:`${i.y}%`,transform:"translate(-50%,-50%)",fontSize:22}}>{i.e}</div>)}
+    {fl.map(f=><div key={f.id} style={{position:"absolute",left:`${f.x}%`,top:"66%",transform:"translate(-50%,-50%)",fontSize:11,fontWeight:800,color:f.g?C.sage:C.blush,animation:"fu .3s",pointerEvents:"none"}}>{f.g?"+":"×"}</div>)}
+    <div style={{position:"absolute",left:`${px}%`,bottom:10,transform:"translateX(-50%)",fontSize:28,transition:"left .06s",zIndex:2}}>🕺</div>
+    <div style={{position:"absolute",bottom:42,left:0,right:0,height:1,background:C.bdr}}/>
+  </div>;
+}
+
+// Vibe Check — ring timing
+function VibeGame({onDone,venue}){
+  const[ph,setPh]=useState("ready");
+  const[ring,setRing]=useState(2.8);
+  const[res,setRes]=useState(null);
+  const af=useRef(null);const st=useRef(null);
+  const SPD=1.8;const vc=venue?.color||C.blush;
+
+  const go=()=>{setPh("active");st.current=Date.now();
+    const tick=()=>{const s=Math.max(0.2,2.8-((Date.now()-st.current)/1000)*SPD);setRing(s);if(s>0.2)af.current=requestAnimationFrame(tick);else{setRes("miss");setPh("done")}};
+    af.current=requestAnimationFrame(tick)};
+  const tap=()=>{if(ph!=="active")return;cancelAnimationFrame(af.current);const d=Math.abs(ring-1.0);setRes(d<0.15?"perfect":d<0.35?"good":d<0.6?"ok":"miss");setPh("done")};
+  const mult=res==="perfect"?2.5:res==="good"?1.8:res==="ok"?1.2:0.6;
+
+  if(ph==="done")return<div style={{textAlign:"center",padding:"28px 16px",animation:"fu .3s"}}>
+    <div style={{fontSize:48,marginBottom:6}}>{res==="perfect"?"🌟":res==="good"?"✨":res==="ok"?"👌":"😬"}</div>
+    <div style={{fontFamily:"'Instrument Serif',serif",fontSize:24,color:C.ink}}>{res==="perfect"?"Perfect Read":res==="good"?"Good Vibes":res==="ok"?"Not Bad":"Off Tonight"}</div>
+    <div style={{fontSize:14,color:C.gold,fontWeight:700,margin:"8px 0 16px"}}>x{mult}</div>
+    <button onClick={()=>onDone(mult)} style={{padding:"12px 36px",border:`2px solid ${C.ink}`,borderRadius:40,background:"transparent",color:C.ink,fontWeight:700,cursor:"pointer"}}>Enter →</button>
+  </div>;
+
+  return<div onClick={ph==="ready"?go:tap} style={{textAlign:"center",padding:"28px 16px",cursor:"pointer",userSelect:"none"}}>
+    <div style={{fontSize:11,color:C.sec,letterSpacing:"3px",marginBottom:16}}>{ph==="ready"?"TAP TO READ THE ROOM":"TAP WHEN IT HITS"}</div>
+    <div style={{position:"relative",width:160,height:160,margin:"0 auto"}}>
+      <div style={{position:"absolute",inset:"28%",borderRadius:"50%",border:`2px solid ${vc}`,opacity:.3}}/>
+      {ph==="active"&&<div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center"}}><div style={{width:ring*50,height:ring*50,borderRadius:"50%",border:`3px solid ${vc}`,boxShadow:`0 0 ${20/ring}px ${vc}40`}}/></div>}
+      <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",width:10,height:10,borderRadius:"50%",background:vc}}/>
+    </div>
+  </div>;
+}
+
+// ═══ CARD POOLS ═══
+function genCards(venue,vibe,friend,pn,visits,storyProg,lastEvts){
+  const vn=venue.name,fn=friend.name,reg=visits>3,vet=visits>8;
+  const cards=[];
+
+  // Story card (social)
+  const story=getStory(friend.id,storyProg);
+  if(story){
+    cards.push({text:story.text,emoji:friend.emoji,social:true,storyKey:story.key,
+      ch:[{label:"Tell me everything",emoji:"☕",fx:{clout:4,connections:2}},{label:"I'm here for you",emoji:"🤝",fx:{clout:3,connections:1}}]});
+  } else {
+    cards.push(pick([
+      {text:`${fn} is venting about their week.`,emoji:friend.emoji,social:true,ch:[{label:"Spill",emoji:"☕",fx:{connections:2,clout:3}},{label:"Drink?",emoji:"🍸",fx:{connections:1,clout:3}}]},
+      {text:`${fn} wants your opinion on someone they're seeing.`,emoji:friend.emoji,social:true,ch:[{label:"Show me their insta",emoji:"📱",fx:{connections:2,clout:4}},{label:"I trust your taste",emoji:"🤝",fx:{connections:1,clout:3}}]},
+    ]));
+  }
+
+  // Consequence
+  if(lastEvts.includes("went_home")){cards.push({text:`${fn}: 'So... did you text them back?'`,emoji:"📱",ch:[{label:"We don't talk about it",emoji:"🫣",fx:{clout:4}},{label:"I might see them again",emoji:"😏",fx:{clout:5,connections:1}}]})}
+
+  // Venue cards (2)
+  const P={
+    pregame:[
+      {text:`${fn} wants one more shot before leaving.`,emoji:"🥃",ch:[{label:"Never say no",emoji:"🤝",fx:{clout:3}},{label:"Let's GO",emoji:"🚀",fx:{clout:4}}]},
+      {text:"Outfit crisis. Nothing works.",emoji:"👔",ch:[{label:"Borrow something bold",emoji:"✨",fx:{clout:5},risk:{p:.2,fx:{clout:-1},m:"Doesn't fit. Confidence covers it."}},{label:"Keep it simple",emoji:"🖤",fx:{clout:2}}]},
+      {text:"The Uber is here. "+fn+" isn't ready.",emoji:"🚗",ch:[{label:"FIVE MINUTES",emoji:"⏰",fx:{clout:3}},{label:"Cancel and reorder",emoji:"🫠",fx:{clout:1}}]},
+      {text:"Someone's roommate is cute.",emoji:"👀",ch:[{label:"Introduce yourself",emoji:"💬",fx:{connections:2,clout:3},risk:{p:.2,fx:{clout:-1},m:"Straight. Classic."}},{label:"Long game",emoji:"😏",fx:{clout:2}}]},
+    ],
+    chill:[
+      {text:"Cute guy at the bar. Eye contact, "+pn+".",emoji:"👀",ch:[{label:"Go talk to him",emoji:"💬",fx:{connections:2,clout:5},risk:{p:.2,fx:{clout:-1},m:"Looking at someone behind you."}},{label:"Let him come to you",emoji:"😏",fx:{clout:4}}]},
+      {text:"Someone offers to buy you a drink.",emoji:"🥂",ch:[{label:"Accept and chat",emoji:"🍸",fx:{connections:1,clout:4}},{label:"I'm good, thanks",emoji:"🙏",fx:{clout:3}}]},
+      reg?{text:"Bartender starts your drink before you order.",emoji:"🍹",ch:[{label:"Tip heavy",emoji:"💰",fx:{clout:6}},{label:"Switch it up",emoji:"🤔",fx:{clout:4}}]}
+      :{text:""+fn+"'s telling their best story. Everyone's listening.",emoji:"😂",ch:[{label:"Hype them up",emoji:"🗣️",fx:{connections:2,clout:3}},{label:"Top it",emoji:"🎤",fx:{clout:5},risk:{p:.25,fx:{clout:-1},m:"Hard to follow."}}]},
+      {text:fn+" got an upsetting text.",emoji:"📱",ch:[{label:"Everything ok?",emoji:"💬",fx:{connections:3,clout:3}},{label:"Give space",emoji:"🌙",fx:{connections:1,clout:2}}]},
+      {text:"A group invites you to their table.",emoji:"🪑",ch:[{label:"Pull up",emoji:"🤝",fx:{connections:3,clout:4}},{label:"Maybe later",emoji:"😅",fx:{clout:2}}]},
+      vet?{text:vn+" feels like home now, "+pn+".",emoji:"🏠",ch:[{label:"Beautiful",emoji:"🥹",fx:{clout:6,moments:1}},{label:"Time for new spots",emoji:"🚀",fx:{clout:4}}]}
+      :{text:"Your ex walked in.",emoji:"😬",ch:[{label:"Be mature. Wave.",emoji:"👋",fx:{clout:4}},{label:"Disappear",emoji:"🫣",fx:{clout:2}}]},
+    ],
+    latenight:[
+      {text:"Dance floor packed. "+fn+" is already in.",emoji:"💃",ch:[{label:"Into the crowd",emoji:"🕺",fx:{clout:6,energy:-1}},{label:"Bar first",emoji:"🍸",fx:{clout:3}}]},
+      {text:"Bachelorette party. Heels and tiaras.",emoji:"👰",ch:[{label:"Evacuate with "+fn,emoji:"🚶",fx:{clout:4,connections:1}},{label:"Dance through chaos",emoji:"💃",fx:{clout:5}}]},
+      {text:"Someone grabs "+pn+"'s hand. 2AM.",emoji:"🔥",ch:[{label:"Go with it",emoji:"🫠",fx:{clout:8,moments:1}},{label:"Slip back to "+fn,emoji:"✨",fx:{clout:4}}]},
+      {text:"Couple looking at you both.",emoji:"👀",ch:[{label:"See where it goes",emoji:"😈",fx:{clout:9,connections:2,moments:1},risk:{p:.2,fx:{clout:4},m:"They wanted directions."}},{label:"Flattered. Moving on.",emoji:"💅",fx:{clout:4}}]},
+      {text:fn+" made out with someone. Happy.",emoji:"💋",ch:[{label:"Hype them",emoji:"🗣️",fx:{connections:2,clout:4}},{label:"Photo evidence",emoji:"📸",fx:{clout:5,moments:1}}]},
+      {text:"After-party address. "+fn+" is in.",emoji:"🏠",ch:[{label:"YOLO",emoji:"🌙",fx:{clout:10,connections:2,moments:1},risk:{p:.3,fx:{clout:2},m:"A dude's apartment with a speaker."}},{label:"Know my limits",emoji:"🚕",fx:{clout:3}}]},
+      {text:"'Get out of here, "+pn+"?'",emoji:"😏",ch:[{label:"Thought you'd never ask",emoji:"🔥",fx:{clout:10,moments:1}},{label:"Buy me a drink first",emoji:"🍸",fx:{clout:6,connections:1}}]},
+      {text:fn+"'s ex walked in. With someone.",emoji:"😬",ch:[{label:"Shield "+fn,emoji:"🦸",fx:{connections:3,clout:5}},{label:"Let them handle it",emoji:"🌙",fx:{clout:3}}]},
+    ],
+    lebain:[
+      {text:"Sunday rooftop. Manhattan. "+fn+" has a spritz.",emoji:"☀️",ch:[{label:"Perfect spot by railing",emoji:"🌇",fx:{clout:6,moments:1}},{label:"Straight to "+fn,emoji:"🤝",fx:{connections:1,clout:4}}]},
+      {text:"Couple asks to share their daybed.",emoji:"🛋️",ch:[{label:"Don't mind if we do",emoji:"😏",fx:{clout:8,connections:2,moments:1}},{label:"We're good",emoji:"💅",fx:{clout:4}}]},
+      {text:"Golden hour. "+fn+" takes your photo.",emoji:"🌅",ch:[{label:"Main character moment",emoji:"📸",fx:{clout:6,moments:1}},{label:"Take one of them",emoji:"🤝",fx:{connections:2,clout:4}}]},
+      {text:"Promoter slides "+pn+" a VIP wristband.",emoji:"🎫",ch:[{label:"This is normal",emoji:"😎",fx:{clout:9,connections:1}},{label:"Internally screaming",emoji:"🫠",fx:{clout:7}}]},
+      {text:"Sunset. Sky goes pink. "+fn+" tears up.",emoji:"🌆",ch:[{label:"No words. Just hold hands.",emoji:"🤝",fx:{connections:3,clout:5,moments:1}},{label:"Beautiful. Quick photo.",emoji:"📱",fx:{clout:4,moments:1}}]},
+    ],
+    underground:[
+      {text:"Address from a text. "+fn+" is nervous.",emoji:"🚪",ch:[{label:"Follow me.",emoji:"🖤",fx:{clout:7,connections:1}},{label:"Together",emoji:"🤝",fx:{clout:5,connections:2}}]},
+      {text:"Sound system. Chest vibrating.",emoji:"🔊",ch:[{label:"Surrender",emoji:"🫠",fx:{clout:9,moments:1}},{label:"Watch "+fn+" feel it",emoji:"🌙",fx:{clout:6,connections:1}}]},
+      {text:"Sweaty guy. No shower. Too close.",emoji:"🐻",ch:[{label:"Relocate",emoji:"🚶",fx:{clout:3}},{label:"Shield with "+fn,emoji:"🛡️",fx:{clout:4,connections:1}}]},
+      {text:"Back room open.",emoji:"🌑",ch:[{label:"Explore",emoji:"🔥",fx:{clout:10,moments:1}},{label:"Main floor",emoji:"💃",fx:{clout:5}}]},
+    ],
+    basement:[
+      {text:"Door person. Silence.",emoji:"🖤",ch:[{label:"Eye contact",emoji:"😐",fx:{clout:9}},{label:fn+" vouches",emoji:"🤝",fx:{clout:6,connections:1}}]},
+      {text:"No phones. "+fn+" reaches for theirs.",emoji:"📵",ch:[{label:"House rules",emoji:"🖤",fx:{clout:7,connections:1}},{label:"Let them learn",emoji:"😬",fx:{clout:4},risk:{p:.3,fx:{clout:-3},m:"Bouncer warning."}}]},
+      {text:"4AM. Real ones stayed.",emoji:"⏰",ch:[{label:"Not leaving",emoji:"🖤",fx:{clout:12,moments:1}},{label:"Leave on a high",emoji:"✨",fx:{clout:7,moments:1}}]},
+      {text:"12-min crescendo. "+fn+" grabs your arm.",emoji:"🔊",ch:[{label:"Part of the sound",emoji:"🤯",fx:{clout:14,moments:1}},{label:"Eyes closed",emoji:"😶",fx:{clout:8,moments:1}}]},
+      {text:"Hygiene situation.",emoji:"🐻",ch:[{label:"Relocate",emoji:"🚶",fx:{clout:3}},{label:"Music too good",emoji:"🎵",fx:{clout:6}}]},
+    ],
+    festival:[
+      {text:"Glitter. "+fn+" puts some on your face.",emoji:"🏳️‍🌈",ch:[{label:"More. MORE.",emoji:"✨",fx:{clout:7,connections:1}},{label:"Just a little",emoji:"😅",fx:{clout:4}}]},
+      {text:"Float. Thousands below.",emoji:"🎉",ch:[{label:"Peak of my life",emoji:"🤯",fx:{clout:12,moments:1}},{label:"Soak it in",emoji:"🥹",fx:{clout:8,moments:1}}]},
+      {text:"14 hours. Both fading.",emoji:"😵‍💫",ch:[{label:"Sleep in October",emoji:"🫠",fx:{clout:12,moments:1}},{label:"Power nap",emoji:"😴",fx:{clout:4}}]},
+      {text:"Smell situation.",emoji:"🐻",ch:[{label:"Reposition",emoji:"🚶",fx:{clout:3}},{label:"Music too good",emoji:"🎵",fx:{clout:6}}]},
+    ],
+    world:[
+      {text:"Canal boats. "+fn+" crying already.",emoji:"🇳🇱",ch:[{label:"Boat together",emoji:"🚤",fx:{clout:14,connections:3,moments:1}},{label:"Hold them",emoji:"🤝",fx:{clout:10,connections:2,moments:1}}]},
+      {text:"Main stage. Favorite track.",emoji:"🎶",ch:[{label:"Absolute scenes",emoji:"🤯",fx:{clout:18,moments:1}},{label:"Hold hands and cry",emoji:"🥹",fx:{clout:12,connections:2,moments:1}}]},
+      {text:"Dutch guy. Houseboat.",emoji:"🚢",ch:[{label:"Why you came",emoji:"😏",fx:{clout:14,connections:2,moments:1}},{label:"Instagram. Night.",emoji:"📱",fx:{clout:6,connections:1}}]},
+    ],
+  };
+
+  const vc=shuffle(P[venue.pool]||P.chill).slice(0,2);
+  cards.push(...vc);
+
+  // Finale
+  cards.push(pick([
+    {text:`${fn}: 'This was a good one.'`,emoji:"🌙",ch:[{label:"The best",emoji:"🥹",fx:{clout:7,connections:2,moments:1}},{label:"Walk home. Debrief.",emoji:"🌃",fx:{clout:5,connections:3,moments:1}}]},
+    {text:"3AM bodega. Chopped cheese.",emoji:"🏪",ch:[{label:"Perfect end",emoji:"😌",fx:{clout:6,connections:1,moments:1}},{label:"One more stop",emoji:"🫠",fx:{clout:8,moments:1}}]},
+    {text:`${fn}: 'Same time next week?'`,emoji:"💜",ch:[{label:"Obviously",emoji:"🤝",fx:{clout:6,connections:3,moments:1}},{label:"Wouldn't miss it",emoji:"🌟",fx:{clout:7,connections:2,moments:1}}]},
+  ]));
+  return cards.slice(0,4);
+}
+
+// ═══ INTRO ═══
+function IntroScreen({playerName,onDone}){
+  const[s,setS]=useState(0);
+  const L=[{t:"Everyone remembers their first night out.",e:"🌙"},{t:"Group chat: 'pre at Jake's.' You don't know Jake.",e:"🛋️"},{t:`By 2AM you'll know everyone, ${playerName}.`,e:"🍸"},{t:"This is your scene.",e:"✨"}];
+  return<div style={{minHeight:"100vh",background:C.bg,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:40,textAlign:"center"}}>
+    <div key={`e${s}`} style={{fontSize:56,marginBottom:24,animation:"fu .5s"}}>{L[s].e}</div>
+    <div key={`t${s}`} style={{fontFamily:"'Instrument Serif',serif",fontSize:22,color:C.ink,lineHeight:1.7,maxWidth:300,animation:"fu .5s"}}>{L[s].t}</div>
+    <button onClick={()=>s<L.length-1?setS(s+1):onDone()} style={{marginTop:32,padding:"12px 40px",border:`2px solid ${C.ink}`,borderRadius:40,background:"transparent",color:C.ink,fontWeight:700,cursor:"pointer"}}>{s<L.length-1?"Next":"Begin"}</button>
+    <div style={{display:"flex",gap:8,marginTop:20}}>{L.map((_,i)=><div key={i} style={{width:s===i?24:6,height:6,borderRadius:3,background:i<=s?C.blush:`${C.mut}40`,transition:"all .3s"}}/>)}</div>
+  </div>;
+}
+
+// ═══ MAIN ═══
+function Scene(){
+  const[loaded,setLoaded]=useState(false);
+  const[introSeen,setIS]=useState(false);
+  const[pn,setPN]=useState("");const[ni,setNI]=useState("");
+  const[rep,setRep]=useState(0);const[tc,setTC]=useState(0);
+  const[moments,setMo]=useState([]);const[conn,setCon]=useState(0);
+  const[uf,setUF]=useState(["marc","jake"]);
+  const[nightsOut,setNO]=useState(0);const[prestige,setPr]=useState(0);
+  const[streak,setStr]=useState(0);const[lastL,setLL]=useState(null);const[strCl,setStrCl]=useState(false);
+  const[vv,setVV]=useState({});const[sp,setSPr]=useState({});const[le,setLE]=useState([]);const[pt,setPT]=useState(null);
+  const[screen,setScr]=useState("map");
+  const[suv,setSUV]=useState(null);const[svi,setSVI]=useState(0);const[sci,setSCI]=useState("marc");
+  const[nv,setNV]=useState(null);const[nc,setNC]=useState([]);const[nidx,setNIdx]=useState(0);
+  const[nr,setNR]=useState([]);const[ne,setNE]=useState(5);
+  const[mg,setMG]=useState(null);const[mgMult,setMGM]=useState(1);
+  const[ss,setSS]=useState(false);const[golden,setGolden]=useState(false);
+  const[toasts,setTs]=useState([]);const[cd,setCD]=useState(0);const[ca,setCA]=useState(false);
+  const[showP,setSP2]=useState(false);const[showM,setSM2]=useState(false);
+  const[gc,setGC]=useState([]);const[gci,setGCI]=useState(0);const[showGC,setShowGC]=useState(false);
+
+  const era=ERAS[Math.min(prestige,ERAS.length-1)];
+  const vibe=VIBES[svi];const aFriends=FRIENDS.filter(f=>uf.includes(f.id));
+  const crew=FRIENDS.find(f=>f.id===sci)||FRIENDS[0];
+  const isCircuit=nv&&["underground","basement","festival"].includes(nv.pool);
+
+  const toast=useCallback(m=>setTs(p=>[...p.slice(-2),{id:mkId(),msg:m,ts:Date.now()}]),[]);
+  useEffect(()=>{const t=setInterval(()=>setTs(p=>p.filter(x=>Date.now()-x.ts<3000)),800);return()=>clearInterval(t)},[]);
+  useEffect(()=>{const t=setInterval(()=>setCD(c=>c>0?c-1:0),1000);return()=>clearInterval(t)},[]);
+
+  const save=useCallback(()=>{try{localStorage.setItem("scene-v7",JSON.stringify({rep,tc,moments,conn,uf,svi,sci,nightsOut,prestige,streak,lastL,strCl,introSeen,pn,vv,sp,le,pt,v:7}))}catch{}},[rep,tc,moments,conn,uf,svi,sci,nightsOut,prestige,streak,lastL,strCl,introSeen,pn,vv,sp,le,pt]);
+  useEffect(()=>{try{const r=localStorage.getItem("scene-v7");if(r){const s=JSON.parse(r);if(s.v===7){if(s.rep!=null)setRep(s.rep);if(s.tc!=null)setTC(s.tc);if(s.conn!=null)setCon(s.conn);if(s.svi!=null)setSVI(s.svi);if(s.nightsOut!=null)setNO(s.nightsOut);if(s.prestige!=null)setPr(s.prestige);if(s.streak!=null)setStr(s.streak);if(s.strCl!=null)setStrCl(s.strCl);if(s.moments)setMo(s.moments);if(s.uf)setUF(s.uf);if(s.sci)setSCI(s.sci);if(s.lastL)setLL(s.lastL);if(s.introSeen)setIS(true);if(s.pn)setPN(s.pn);if(s.vv)setVV(s.vv);if(s.sp)setSPr(s.sp);if(s.le)setLE(s.le);if(s.pt)setPT(s.pt);const td=new Date().toDateString();if(s.lastL){const d=Math.floor((new Date(td)-new Date(s.lastL))/864e5);if(d===1){setStr((s.streak||0)+1);setStrCl(false)}else if(d>1){setStr(1);setStrCl(false)}}setLL(td)}}else{setLL(new Date().toDateString());setStr(1)}}catch{setLL(new Date().toDateString());setStr(1)}setLoaded(true)},[]);
+  useEffect(()=>{if(!loaded)return;const t=setInterval(save,15000);return()=>clearInterval(t)},[loaded,save]);
+  useEffect(()=>{FRIENDS.forEach(f=>{if(!uf.includes(f.id)&&rep>=f.req){setUF(p=>[...p,f.id]);toast(`👯 ${f.name} joined!`)}})},[rep]);
+
+  const openSetup=vid=>{if(cd>0)return;const v=VENUES.find(x=>x.id===vid);if(!v||rep<v.rep)return;setSUV(v);setScr("setup")};
+  const launchNight=()=>{const isG=Math.random()<0.08;setGolden(isG);if(isG)toast("🌟 GOLDEN NIGHT!");setGC(genGC(aFriends,pn,suv.name));setGCI(0);setShowGC(true)};
+  const startAfterGC=()=>{setShowGC(false);setNV(suv);
+    // Minigame FIRST based on venue type
+    setMG(suv.mgType);setMGM(1);
+    setNC(genCards(suv,vibe,crew,pn,vv[suv.id]||0,sp,le));setNIdx(0);setNR([]);setNE(5);setSS(false);setCA(true);setScr("night");
+    setVV(p=>({...p,[suv.id]:(p[suv.id]||0)+1}))};
+
+  const onMGDone=mult=>{setMGM(mult);setMG(null);setCA(true)};
+
+  const choose=ci=>{const card=nc[nidx],ch=card.ch[ci];let fx={...ch.fx},lab=ch.label,em=ch.emoji;
+    if(ch.risk&&Math.random()<ch.risk.p){fx={...ch.risk.fx};lab=ch.risk.m;em="😬"}
+    if(card.social&&card.storyKey)setSPr(p=>({...p,[card.storyKey]:(p[card.storyKey]||0)+1}));
+    const gm=golden?2:1;
+    const cl=Math.floor((fx.clout||0)*crew.mult*vibe.m*(1+prestige*0.15)*gm*mgMult);
+    setNE(e=>clamp(e+(fx.energy||0),0,10));
+    if(fx.moments)setMo(p=>[...p,{id:mkId(),name:`${em} ${nv.name} — ${card.text.slice(0,28)}`,venue:nv.name}]);
+    setCon(x=>x+(fx.connections||0));
+    setNR(r=>[...r,{label:lab,emoji:em,clout:cl,moments:fx.moments||0,connections:fx.connections||0}]);
+    if(lab.includes("YOLO")||lab.includes("never ask"))setLE(p=>[...p,"went_home"]);
+    setCA(false);
+    setTimeout(()=>{if(nidx>=nc.length-1)finish();else{setNIdx(i=>i+1);setCA(true)}},120)};
+
+  const finish=()=>{const tot=nr.reduce((s,r)=>s+(r.clout||0),0);
+    setRep(r=>r+Math.max(0,tot));setTC(t=>t+Math.max(0,tot));setNO(n=>n+1);setSS(true);setCD(6);
+    if(Math.random()<0.5)setPT({from:pick([crew.name,"Unknown Number","Cute Guy"]),msg:pick(["had so much fun","when are we doing that again","my voice is GONE","that was what I needed"])});
+    save()};
+  const endNight=()=>{setScr("map");setNV(null);setSS(false)};
+  const claimStr=()=>{const r=Math.min(streak*30,500);setRep(x=>x+r);setTC(x=>x+r);setStrCl(true);toast(`🔥 +${r}`)};
+
+  if(!loaded)return<div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:C.bg}}><div style={{fontSize:40}}>🪩</div></div>;
+  if(!pn)return<div style={{minHeight:"100vh",background:C.bg,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:40}}>
+    <div style={{fontSize:48,marginBottom:20}}>🪩</div><div style={{fontFamily:"'Instrument Serif',serif",fontSize:24,color:C.ink,marginBottom:24}}>What's your name?</div>
+    <input value={ni} onChange={e=>setNI(e.target.value)} placeholder="Your name" style={{width:"100%",maxWidth:260,padding:"14px 18px",border:`2px solid ${C.bdr}`,borderRadius:40,background:C.card,fontSize:16,color:C.ink,textAlign:"center"}}/>
+    {ni.trim().length>0&&<button onClick={()=>setPN(ni.trim())} style={{marginTop:16,padding:"12px 40px",border:`2px solid ${C.ink}`,borderRadius:40,background:"transparent",color:C.ink,fontWeight:700,cursor:"pointer"}}>Let's go</button>}
+  </div>;
+  if(!introSeen)return<IntroScreen playerName={pn} onDone={()=>setIS(true)}/>;
+
+  const curCard=nc[nidx];
+  const mgTitle={shots:"Taking Shots",pour:"Ordering Drinks",dance:"Dance Floor",vibe:"Read the Room"};
+
+  return<div style={{minHeight:"100vh",background:C.bg,paddingBottom:40}}>
+    <div style={{position:"fixed",top:12,left:"50%",transform:"translateX(-50%)",zIndex:100,display:"flex",flexDirection:"column",gap:4,pointerEvents:"none",width:"88%",maxWidth:360}}>
+      {toasts.map(t=><div key={t.id} style={{background:C.card,border:`1px solid ${C.bdrA}`,borderRadius:40,padding:"8px 18px",color:C.blush,fontSize:13,fontWeight:600,animation:"fd .3s",textAlign:"center"}}>{t.msg}</div>)}
+    </div>
+
+    <div style={{position:"sticky",top:0,zIndex:40,background:"rgba(250,246,240,0.92)",backdropFilter:"blur(20px)",borderBottom:`1px solid ${C.bdr}`,padding:"12px 20px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+      <div style={{display:"flex",alignItems:"center",gap:10}}><div style={{fontFamily:"'Instrument Serif',serif",fontSize:22,color:C.ink}}>⚡{Math.floor(rep).toLocaleString()}</div><div style={{fontSize:10,color:C.sec}}>{era.icon}</div></div>
+      <div style={{display:"flex",alignItems:"center",gap:6}}>
+        {screen==="map"&&<button onClick={()=>setSM2(true)} style={{background:C.elev,border:"none",borderRadius:20,padding:"4px 10px",fontSize:10,color:C.sec,cursor:"pointer",fontWeight:600}}>📸{moments.length}</button>}
+        {screen==="map"&&<button onClick={()=>setSP2(true)} style={{background:C.elev,border:"none",borderRadius:20,padding:"4px 10px",fontSize:10,color:C.sec,cursor:"pointer",fontWeight:600}}>{pn}</button>}
+        <button onClick={save} style={{background:C.elev,border:"none",borderRadius:20,padding:"4px 10px",fontSize:10,color:C.sec,cursor:"pointer"}}>Save</button>
+      </div>
+    </div>
+
+    <div style={{padding:"0 20px"}}>
+
+    {/* MAP */}
+    {screen==="map"&&<div style={{animation:"fu .3s"}}>
+      {!strCl&&streak>0&&<div style={{margin:"8px 0",padding:"10px 16px",borderRadius:40,background:C.card,border:`1px solid ${C.bdr}`,display:"flex",alignItems:"center",justifyContent:"space-between"}}><span style={{fontSize:13,fontWeight:600}}>🔥 Day {streak}</span><button onClick={claimStr} style={{padding:"5px 14px",border:`1.5px solid ${C.ink}`,borderRadius:20,background:"transparent",color:C.ink,fontWeight:700,fontSize:11,cursor:"pointer"}}>+{Math.min(streak*30,500)}</button></div>}
+      {pt&&<div style={{margin:"8px 0",padding:"12px 16px",borderRadius:C.r,background:C.card,border:`1px solid ${C.bdrA}`,animation:"fu .4s"}}><div style={{fontSize:10,fontWeight:700,color:C.blush,marginBottom:4}}>💬 NEW MESSAGE</div><div style={{fontSize:12,fontWeight:600}}>{pt.from}</div><div style={{fontSize:13,color:C.sec,fontStyle:"italic"}}>{pt.msg}</div></div>}
+      <div style={{margin:"10px 0",padding:"12px 16px",borderRadius:C.r,background:C.card,border:`1px solid ${C.bdr}`,display:"flex",alignItems:"center",gap:12}}>
+        <div style={{width:40,height:40,borderRadius:"50%",background:C.elev,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>👯</div>
+        <div><div style={{fontSize:10,fontWeight:700,color:C.blush,letterSpacing:"1px"}}>MARC</div><div style={{fontSize:12,color:C.sec,fontStyle:"italic"}}>{marcSays(rep,pn)}</div></div>
+      </div>
+      {PHASES.map(ph=>{const pvs=VENUES.filter(v=>v.phase===ph.num);const anyUL=pvs.some(v=>rep>=v.rep);const pm=VENUES.filter(v=>v.phase<ph.num).reduce((m,v)=>Math.max(m,v.rep),0);if(!(ph.num<=1||rep>=pm*0.5||anyUL))return null;
+        return<div key={ph.num} style={{marginBottom:14}}>
+          <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:6}}><span style={{fontSize:12}}>{ph.icon}</span><span style={{fontSize:10,fontWeight:700,color:C.mut,letterSpacing:"2px",textTransform:"uppercase"}}>{ph.name}</span></div>
+          {pvs.map(v=>{const ul=rep>=v.rep;const isN=!ul&&pvs.findIndex(tv=>rep<tv.rep)===pvs.indexOf(v);const vis=vv[v.id]||0;
+            return<button key={v.id} onClick={()=>ul&&openSetup(v.id)} disabled={!ul||cd>0} style={{width:"100%",padding:"14px 16px",borderRadius:C.r,background:C.card,border:`1px solid ${C.bdr}`,opacity:ul?1:isN?.4:.18,display:"flex",alignItems:"center",gap:12,textAlign:"left",cursor:ul&&cd===0?"pointer":"default",marginBottom:6}}>
+              <div style={{width:44,height:44,borderRadius:12,flexShrink:0,background:ul?`${v.color}10`:C.elev,border:`1.5px solid ${ul?v.color+"25":C.bdr}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20}}>{ul?v.emoji:"🔒"}</div>
+              <div style={{flex:1,minWidth:0}}><div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontWeight:700,fontSize:13,color:ul?C.ink:C.mut}}>{ul?v.name:"???"}</span>{vis>0&&<span style={{fontSize:9,color:C.sage,background:`${C.sage}12`,padding:"1px 6px",borderRadius:10}}>{vis}x</span>}</div><div style={{fontSize:11,color:C.mut,marginTop:2}}>{ul?v.flavor:`${v.rep.toLocaleString()} rep`}</div></div>
+              {ul&&cd>0&&<span style={{fontSize:10,color:C.mut}}>⏳{cd}</span>}
+              {ul&&cd===0&&<div style={{padding:"5px 12px",borderRadius:20,background:C.ink,color:C.bg,fontSize:11,fontWeight:700}}>Go</div>}
+            </button>})}
+        </div>})}
+    </div>}
+
+    {/* SETUP */}
+    {screen==="setup"&&suv&&<div style={{animation:"fu .3s",paddingTop:12}}>
+      <div style={{textAlign:"center",marginBottom:16}}><div style={{fontSize:36,marginBottom:4}}>{suv.emoji}</div><div style={{fontFamily:"'Instrument Serif',serif",fontSize:20,color:C.ink}}>{suv.name}</div></div>
+      <div style={{fontSize:10,fontWeight:700,color:C.mut,letterSpacing:"2px",marginBottom:6}}>VIBE</div>
+      <div style={{display:"flex",gap:6,marginBottom:14}}>{VIBES.map((v,i)=><button key={i} onClick={()=>setSVI(i)} style={{flex:1,padding:"8px 2px",border:svi===i?`2px solid ${v.color}`:"2px solid transparent",borderRadius:C.rx,background:svi===i?`${v.color}0d`:C.card,cursor:"pointer",textAlign:"center"}}><div style={{fontSize:18}}>{v.emoji}</div><div style={{fontSize:8,fontWeight:svi===i?700:500,color:svi===i?v.color:C.mut,marginTop:2}}>{v.name}</div></button>)}</div>
+      <div style={{fontSize:10,fontWeight:700,color:C.mut,letterSpacing:"2px",marginBottom:6}}>WITH</div>
+      <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:20}}>{aFriends.map(f=>{const sel=sci===f.id;return<button key={f.id} onClick={()=>setSCI(f.id)} style={{padding:"10px 14px",borderRadius:C.rs,border:sel?`2px solid ${C.blush}`:`1px solid ${C.bdr}`,background:sel?`${C.blush}06`:C.card,cursor:"pointer",display:"flex",alignItems:"center",gap:12,textAlign:"left"}}><span style={{fontSize:20}}>{f.emoji}</span><div style={{flex:1}}><div style={{fontWeight:600,fontSize:13}}>{f.name}</div><div style={{fontSize:10,color:C.mut}}>{f.bio}</div></div><span style={{fontSize:11,color:C.blush,fontWeight:700}}>x{f.mult}</span></button>})}</div>
+      <button onClick={launchNight} style={{width:"100%",padding:16,border:"none",borderRadius:40,background:C.ink,color:C.bg,fontWeight:700,fontSize:15,cursor:"pointer"}}>Let's go 🌙</button>
+      <button onClick={()=>{setScr("map");setSUV(null)}} style={{width:"100%",marginTop:8,padding:12,border:"none",background:"transparent",color:C.mut,fontSize:12,cursor:"pointer"}}>Back</button>
+    </div>}
+
+    {/* GROUP CHAT */}
+    {showGC&&<div style={{animation:"fu .3s",paddingTop:12}}>
+      <div style={{fontSize:10,fontWeight:700,color:C.mut,letterSpacing:"2px",textAlign:"center",marginBottom:12}}>GROUP CHAT</div>
+      <div style={{background:C.card,borderRadius:C.r,border:`1px solid ${C.bdr}`,padding:16,marginBottom:16,minHeight:120}}>
+        {gc.slice(0,gci+1).map((m,i)=><div key={i} style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:12,animation:"mi .3s"}}>
+          <div style={{width:28,height:28,borderRadius:"50%",background:C.elev,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,flexShrink:0}}>{m.emoji}</div>
+          <div><div style={{fontSize:11,fontWeight:700}}>{m.from}</div><div style={{fontSize:13,color:C.sec,marginTop:2}}>{m.text}</div></div>
+        </div>)}
+      </div>
+      {gci<gc.length-1?<button onClick={()=>setGCI(i=>i+1)} style={{width:"100%",padding:14,border:`2px solid ${C.ink}`,borderRadius:40,background:"transparent",color:C.ink,fontWeight:700,cursor:"pointer"}}>...</button>
+      :<button onClick={startAfterGC} style={{width:"100%",padding:14,border:"none",borderRadius:40,background:C.ink,color:C.bg,fontWeight:700,cursor:"pointer"}}>Head out 🌙</button>}
+    </div>}
+
+    {/* NIGHT */}
+    {screen==="night"&&nv&&<div style={{animation:"fu .3s",paddingTop:8}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10,padding:"8px 12px",borderRadius:40,background:golden?`${C.gold}15`:C.card,border:`1px solid ${golden?C.gold+"30":C.bdr}`}}>
+        <div style={{display:"flex",alignItems:"center",gap:6}}>{golden&&<span>🌟</span>}<span style={{fontSize:14}}>{nv.emoji}</span><span style={{fontSize:11,fontWeight:700}}>{nv.name}</span></div>
+        {!mg&&<span style={{fontSize:10,color:C.mut}}>{nidx+1}/{nc.length}</span>}
+      </div>
+
+      {/* MINIGAME */}
+      {mg==="shots"&&<><div style={{textAlign:"center",fontSize:10,color:C.gold,fontWeight:700,letterSpacing:"2px",marginBottom:4}}>🥃 TAKING SHOTS</div><ShotGame onDone={onMGDone}/></>}
+      {mg==="pour"&&<><div style={{textAlign:"center",fontSize:10,color:C.gold,fontWeight:700,letterSpacing:"2px",marginBottom:4}}>🍸 ORDERING DRINKS</div><PourGame onDone={onMGDone}/></>}
+      {mg==="dance"&&<><div style={{textAlign:"center",fontSize:10,color:C.gold,fontWeight:700,letterSpacing:"2px",marginBottom:4}}>💃 DANCE FLOOR</div><DanceGame onDone={onMGDone} isCircuit={isCircuit}/></>}
+      {mg==="vibe"&&<><div style={{textAlign:"center",fontSize:10,color:C.gold,fontWeight:700,letterSpacing:"2px",marginBottom:4}}>✨ READ THE ROOM</div><VibeGame onDone={onMGDone} venue={nv}/></>}
+
+      {/* SUMMARY */}
+      {!mg&&ss&&<div style={{textAlign:"center",animation:"fu .4s",padding:"12px 0"}}>
+        <div style={{fontSize:11,color:C.mut,letterSpacing:"3px",textTransform:"uppercase",marginBottom:6}}>Night Over</div>
+        {golden&&<div style={{fontSize:12,color:C.gold,fontWeight:700,marginBottom:4}}>🌟 GOLDEN NIGHT</div>}
+        <div style={{fontSize:32,marginBottom:4}}>{nv.emoji}</div>
+        <div style={{fontFamily:"'Instrument Serif',serif",fontSize:20,color:C.ink,marginBottom:14}}>{nv.name}</div>
+        <div style={{display:"flex",justifyContent:"center",gap:24,marginBottom:18}}>
+          <div><div style={{fontSize:26,fontWeight:800,color:C.blush}}>+{nr.reduce((s,r)=>s+Math.max(0,r.clout||0),0)}</div><div style={{fontSize:11,color:C.sec}}>Clout</div></div>
+          {nr.reduce((s,r)=>s+(r.moments||0),0)>0&&<div><div style={{fontSize:26,fontWeight:800,color:C.gold}}>{nr.reduce((s,r)=>s+(r.moments||0),0)}</div><div style={{fontSize:11,color:C.sec}}>Moments</div></div>}
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:4,marginBottom:18}}>
+          {nr.map((r,i)=><div key={i} style={{padding:"8px 12px",borderRadius:C.rs,background:C.card,border:`1px solid ${C.bdr}`,display:"flex",alignItems:"center",gap:8,fontSize:12}}>
+            <span style={{fontSize:14}}>{r.emoji}</span><span style={{flex:1,textAlign:"left",fontWeight:500}}>{r.label}</span>
+            {r.clout>0&&<span style={{color:C.blush,fontWeight:700}}>+{r.clout}</span>}{r.clout<0&&<span style={{color:"#b04040",fontWeight:700}}>{r.clout}</span>}
+          </div>)}
+        </div>
+        <button onClick={endNight} style={{padding:"14px 40px",border:`2px solid ${C.ink}`,borderRadius:40,background:"transparent",color:C.ink,fontWeight:700,cursor:"pointer"}}>Back to Map</button>
+      </div>}
+
+      {/* CARDS */}
+      {!mg&&!ss&&curCard&&<div key={nidx} style={{animation:ca?"ci .3s":"none"}}>
+        {curCard.social&&<div style={{textAlign:"center",fontSize:10,color:C.sky,fontWeight:700,letterSpacing:"2px",marginBottom:4}}>CATCHING UP</div>}
+        <div style={{borderRadius:C.r,overflow:"hidden",background:C.card,border:`1px solid ${curCard.social?C.sky+"30":C.bdr}`,marginBottom:14}}>
+          <div style={{padding:"26px 20px 22px",textAlign:"center",background:`linear-gradient(180deg,${nv.color}06,transparent)`}}>
+            <div style={{fontSize:40,marginBottom:10}}>{curCard.emoji}</div>
+            <div style={{fontFamily:"'Instrument Serif',serif",fontSize:17,color:C.ink,lineHeight:1.6,maxWidth:300,margin:"0 auto"}}>{curCard.text}</div>
+          </div>
+          <div style={{padding:"0 14px 14px",display:"flex",flexDirection:"column",gap:6}}>
+            {curCard.ch.map((ch,i)=><button key={i} onClick={()=>choose(i)} style={{width:"100%",padding:"12px 14px",borderRadius:C.rs,border:`1.5px solid ${C.bdr}`,background:C.bg,cursor:"pointer",display:"flex",alignItems:"center",gap:12,textAlign:"left"}}>
+              <span style={{fontSize:20,flexShrink:0}}>{ch.emoji}</span>
+              <div style={{flex:1}}>
+                <div style={{fontSize:13,fontWeight:600,lineHeight:1.3}}>{ch.label}</div>
+                <div style={{fontSize:10,color:C.mut,marginTop:3,display:"flex",gap:6,flexWrap:"wrap"}}>
+                  {ch.fx.clout&&<span style={{color:ch.fx.clout>0?C.blush:"#b04040",fontWeight:600}}>{ch.fx.clout>0?"+":""}{ch.fx.clout}⚡</span>}
+                  {ch.fx.connections>0&&<span style={{color:C.sky,fontWeight:600}}>+{ch.fx.connections}🤝</span>}
+                  {ch.fx.moments>0&&<span style={{color:C.gold,fontWeight:600}}>+📸</span>}
+                  {ch.risk&&<span style={{color:"#b04040",fontWeight:600}}>⚠{Math.round(ch.risk.p*100)}%</span>}
+                </div>
+              </div>
+            </button>)}
+          </div>
+        </div>
+        <button onClick={finish} style={{display:"block",margin:"0 auto",padding:"8px 20px",borderRadius:20,background:"transparent",border:`1px solid ${C.bdr}`,color:C.mut,fontSize:11,cursor:"pointer"}}>← Leave early</button>
+      </div>}
+    </div>}
+    </div>
+
+    {/* PROFILE */}
+    {showP&&<div style={{position:"fixed",inset:0,zIndex:50,background:"rgba(0,0,0,0.3)",display:"flex",alignItems:"flex-end"}} onClick={()=>setSP2(false)}>
+      <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxHeight:"80vh",overflowY:"auto",background:C.bg,borderRadius:"20px 20px 0 0",padding:"20px 20px 40px",animation:"su .3s"}}>
+        <div style={{width:40,height:4,borderRadius:2,background:C.mut,margin:"0 auto 16px"}}/>
+        <div style={{textAlign:"center",marginBottom:12}}><div style={{fontFamily:"'Instrument Serif',serif",fontSize:28}}>{pn}</div><div style={{fontSize:12,color:C.sec}}>{era.icon} {era.name}</div></div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6,marginBottom:14}}>
+          {[{l:"Clout",v:tc.toLocaleString(),i:"⚡"},{l:"Nights",v:nightsOut,i:"🌙"},{l:"Moments",v:moments.length,i:"📸"},{l:"Friends",v:conn,i:"🤝"},{l:"Circle",v:uf.length,i:"👯"},{l:"Venues",v:VENUES.filter(v=>rep>=v.rep).length,i:"📍"}].map((s,i)=><div key={i} style={{padding:10,borderRadius:C.rs,background:C.card,border:`1px solid ${C.bdr}`,textAlign:"center"}}><div style={{fontSize:14}}>{s.i}</div><div style={{fontSize:16,fontWeight:800}}>{s.v}</div><div style={{fontSize:8,color:C.mut}}>{s.l}</div></div>)}
+        </div>
+        <div style={{fontSize:10,fontWeight:700,color:C.mut,letterSpacing:"2px",marginBottom:6}}>CIRCLE</div>
+        {FRIENDS.map(f=>{const ul=uf.includes(f.id);return<div key={f.id} style={{padding:"8px 12px",borderRadius:C.rs,background:C.card,border:`1px solid ${C.bdr}`,display:"flex",alignItems:"center",gap:10,opacity:ul?1:.25,marginBottom:4}}><span style={{fontSize:16}}>{ul?f.emoji:"?"}</span><div style={{flex:1}}><span style={{fontSize:12,fontWeight:600}}>{ul?f.name:"???"}</span>{ul&&<div style={{fontSize:10,color:C.mut}}>{f.bio}</div>}</div></div>})}
+      </div>
+    </div>}
+    {showM&&<div style={{position:"fixed",inset:0,zIndex:50,background:"rgba(0,0,0,0.3)",display:"flex",alignItems:"flex-end"}} onClick={()=>setSM2(false)}>
+      <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxHeight:"80vh",overflowY:"auto",background:C.bg,borderRadius:"20px 20px 0 0",padding:"20px 20px 40px",animation:"su .3s"}}>
+        <div style={{width:40,height:4,borderRadius:2,background:C.mut,margin:"0 auto 16px"}}/>
+        <div style={{textAlign:"center",marginBottom:12}}><div style={{fontFamily:"'Instrument Serif',serif",fontSize:28}}>{moments.length}</div><div style={{fontSize:12,color:C.sec}}>moments</div></div>
+        {moments.length===0?<div style={{textAlign:"center",color:C.mut,padding:20}}>Go make memories</div>:
+        [...moments].reverse().map((m,i)=><div key={m.id} style={{padding:"8px 12px",borderRadius:C.rs,background:C.card,border:`1px solid ${C.bdr}`,marginBottom:4,display:"flex",alignItems:"center",gap:8}}><div style={{width:22,height:22,borderRadius:6,background:C.elev,display:"flex",alignItems:"center",justifyContent:"center",fontSize:9,fontWeight:700,color:C.mut,flexShrink:0}}>{moments.length-i}</div><div style={{flex:1,minWidth:0,fontSize:11,fontWeight:500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.name}</div></div>)}
+      </div>
+    </div>}
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(Scene));
+</script>
+</body>
+</html>
